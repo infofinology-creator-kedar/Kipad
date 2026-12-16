@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
 </head>
-<body data-office="{{ office_name }}">
+<body data-office="{{ office_name }}" data-build="{{ app_version }}">
 <header class="bar"><div class="in">
   <button id="menubtn" aria-controls="side" aria-expanded="false">☰ मेनू</button>
   <div class="brand">
@@ -31,6 +31,7 @@
     <summary aria-label="खाता">👤 <span>{{ g.user["name"] }}</span></summary>
     <div class="um-pop">
       <div class="meta">{{ g.user["username"] }}{% if g.user["is_admin"] %} · व्यवस्थापक{% endif %}</div>
+      <a href="#update">ऐप अपडेट</a>
       <a href="{{ url_for('auth.password') }}">पासवर्ड बदलें</a>
       {% if g.user["is_admin"] %}<a href="{{ url_for('auth.users') }}">उपयोगकर्ता प्रबंधन</a>{% endif %}
       <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">लॉगआउट</button></form>
@@ -64,11 +65,16 @@
   <a href="#contacts" data-v="contacts">फ़ोन / पता डायरी</a>
   <div class="grp">अन्य</div>
   <a href="#google" data-v="google">कैलेंडर और बैकअप</a>
+  <a href="#update" data-v="update">ऐप अपडेट <span class="n" id="n-update"></span></a>
   <a href="#guide" data-v="guide">iPad गाइड</a>
 </nav>
 
 <main>
   <!-- DASHBOARD -->
+  <div class="upd-banner" id="upd-banner" role="status" hidden>
+    <span id="upd-banner-text">ऐप का नया अपडेट आया है।</span>
+    <a class="btn sm" href="#update" id="upd-banner-go">देखें और अपडेट करें</a>
+  </div>
   <section class="view" id="v-home">
     <div class="head">
       <div><h1 id="greet">नमस्ते</h1><p class="sub" id="today"></p></div>
@@ -259,6 +265,21 @@
         <div class="actions" style="margin-top:10px"><button class="primary" id="b-json">पूरा बैकअप डाउनलोड (.json)</button>{% if g.user["is_admin"] %}<label class="btn" for="b-import">बैकअप वापस लाएँ (.json)</label><input type="file" id="b-import" accept="application/json,.json" hidden>{% endif %}</div>
         <p class="status" id="b-msg" hidden></p>
       </div>
+    </div>
+  </section>
+
+  <!-- APP UPDATE -->
+  <section class="view" id="v-update" hidden>
+    <div class="head"><div><h1>ऐप अपडेट</h1><p class="sub">Claude के chat में करवाए बदलाव GitHub पर आते हैं। यह बटन उन्हें इस ऐप में लगा देता है। आपका डेटा (रजिस्टर, पत्र, संलग्न फ़ाइलें) अपडेट में कभी नहीं बदलता।</p></div></div>
+    <div class="panel upd-panel">
+      <div class="upd-row"><span class="label">अभी लगा version</span><b id="upd-current">—</b></div>
+      <div class="upd-row"><span class="label">GitHub पर नया version</span><b id="upd-latest">—</b></div>
+      <p class="status" id="upd-msg" aria-live="polite">जाँच हो रही है…</p>
+      <div class="actions">
+        <button class="primary" id="upd-apply" disabled>अभी अपडेट करें</button>
+        <button id="upd-check">फिर से जाँचें</button>
+      </div>
+      <p class="meta" id="upd-note"></p>
     </div>
   </section>
 

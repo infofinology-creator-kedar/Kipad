@@ -18,6 +18,7 @@ if __name__ == "__main__":
     print(f"DM Section Management is running: http://localhost:{port}")
     print(f"From office WiFi use this computer's IP address, e.g. http://192.168.1.20:{port}")
     print("Close this window (or press Ctrl+C) to stop the app.")
+    os.environ["DM_SELF_RESTART"] = "1"  # the in-app update button may restart this server
     app = create_app()
     # The desktop launcher reads this to stop the server before applying an update.
     pid_path = os.path.join(app.instance_path, "server.pid")

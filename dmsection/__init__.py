@@ -48,6 +48,9 @@ def create_app(test_config=None):
         SESSION_COOKIE_SECURE=os.environ.get("DM_SECURE_COOKIES", "0") == "1",
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         OFFICE_NAME=os.environ.get("DM_OFFICE_NAME", "कार्यालय रायगढ़ वनमण्डल, रायगढ़ (छ.ग.)"),
+        # serve.py sets this: the “ऐप अपडेट” button may then restart the server by itself.
+        SELF_RESTART=os.environ.get("DM_SELF_RESTART") == "1",
+        BUILD_ID=_build_id(),
     )
     if test_config:
         app.config.update(test_config)
@@ -55,13 +58,14 @@ def create_app(test_config=None):
         app.config["SECRET_KEY"] = _secret_key(instance)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
-    from . import api, auth, db
+    from . import api, auth, db, selfupdate
 
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(api.bp)
+    app.register_blueprint(selfupdate.bp)
 
-    build = _build_id()
+    build = app.config["BUILD_ID"]
 
     @app.context_processor
     def office():

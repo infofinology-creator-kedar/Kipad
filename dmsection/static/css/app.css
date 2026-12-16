@@ -241,3 +241,10 @@ kbd{font-family:var(--f-ui);background:var(--sunk);border:1px solid var(--line);
 .auth td,.auth th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .auth .inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .auth .inline input{width:auto;flex:1 1 140px}
+
+/* app update */
+.upd-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--accent-soft);color:var(--fg);border:1px solid var(--accent);border-radius:var(--r);padding:10px 14px;margin-bottom:16px;font-weight:500}
+.upd-panel{display:flex;flex-direction:column;gap:12px;max-width:620px}
+.upd-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.upd-row b{font-family:var(--f-ink);color:var(--ink);font-size:1.2rem}
+.status.ok-box,.status.note-box{color:var(--fg)}

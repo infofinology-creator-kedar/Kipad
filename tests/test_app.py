@@ -178,3 +178,66 @@ def test_backup_import_admin_only(app):
     token = csrf(other, "/login")
     other.post("/login", data={"csrf": token, "username": "clerk", "password": "pass12345"})
     assert other.post("/api/import", json={"items": items}, headers=H).status_code == 403
+
+
+# ---- in-app update button -------------------------------------------------
+from dmsection import selfupdate  # noqa: E402
+
+NEW = "b" * 40
+
+
+@pytest.fixture
+def upd(monkeypatch):
+    calls = {"apply": [], "restart": 0}
+    selfupdate._cache.update(at=0.0, latest=None, error=None)
+    monkeypatch.setattr(selfupdate.updater, "enabled", lambda: True)
+    monkeypatch.setattr(selfupdate.updater, "current_version", lambda: "a" * 40)
+    monkeypatch.setattr(selfupdate.updater, "latest_version", lambda timeout=6: NEW)
+    monkeypatch.setattr(selfupdate.updater, "apply", lambda sha: calls["apply"].append(sha) or False)
+    monkeypatch.setattr(selfupdate.updater, "log", lambda m: None)
+    monkeypatch.setattr(selfupdate, "_restart_later", lambda: calls.__setitem__("restart", calls["restart"] + 1))
+    return calls
+
+
+def test_update_status_shows_new_version(client, upd):
+    setup_admin(client)
+    st = client.get("/api/update").get_json()
+    assert st["available"] is True and st["latest"] == NEW[:7] and st["canApply"] is True
+
+
+def test_update_apply_without_self_restart(client, upd):
+    setup_admin(client)
+    r = client.post("/api/update", headers=H).get_json()
+    assert r["ok"] and r["restarting"] is False and upd["apply"] == [NEW] and upd["restart"] == 0
+
+
+def test_update_apply_restarts_under_serve(app, upd):
+    app.config["SELF_RESTART"] = True
+    c = setup_admin(app.test_client())
+    r = c.post("/api/update", headers=H).get_json()
+    assert r["restarting"] is True and upd["restart"] == 1
+
+
+def test_update_needs_admin_and_header(app, upd):
+    c = setup_admin(app.test_client())
+    assert c.post("/api/update").status_code == 400  # no X-Requested-With
+    token = csrf(c, "/users")
+    c.post("/users", data={"csrf": token, "action": "add", "name": "लिपिक", "username": "clerk", "password": "pass12345"})
+    other = app.test_client()
+    token = csrf(other, "/login")
+    other.post("/login", data={"csrf": token, "username": "clerk", "password": "pass12345"})
+    assert other.get("/api/update").get_json()["canApply"] is False
+    assert other.post("/api/update", headers=H).status_code == 403
+    assert upd["apply"] == []
+
+
+def test_update_when_already_latest(client, upd, monkeypatch):
+    setup_admin(client)
+    monkeypatch.setattr(selfupdate.updater, "current_version", lambda: NEW)
+    assert client.post("/api/update", headers=H).status_code == 409
+
+
+def test_update_disabled_in_git_checkout(client, monkeypatch):
+    setup_admin(client)
+    monkeypatch.setattr(selfupdate.updater, "enabled", lambda: False)
+    assert client.get("/api/update").get_json()["enabled"] is False

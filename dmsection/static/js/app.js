@@ -41,12 +41,13 @@ async function del(id){const old=byId.get(id);byId.delete(id);refreshItems();ren
 function setStatus(ok,e){$("#store-status").textContent=ok?"सभी बदलाव ऑफिस सर्वर पर सहेजे जाते हैं। साथियों के बदलाव हर 20 सेकंड में अपने-आप दिखते हैं।":"सर्वर से संपर्क नहीं हो पा रहा ("+((e&&e.message)||"")+")। दोबारा जुड़ने की कोशिश जारी है।"}
 let syncing=false;
 async function sync(){if(syncing||mode==="loading")return;syncing=true;
-  try{const d=await api("/api/items?since="+cursor);if(d.items.length){applyItems(d.items);renderAll()}cursor=d.cursor;setStatus(true)}catch(e){setStatus(false,e)}
+  try{const d=await api("/api/items?since="+cursor);if(d.items.length){applyItems(d.items);renderAll()}cursor=d.cursor;setStatus(true);buildCheck(d.build)}catch(e){setStatus(false,e)}
   syncing=false}
 (async()=>{
   try{const d=await api("/api/bootstrap");srv.ai=!!d.ai;srv.user=d.user;applyItems(d.items);cursor=d.cursor;mode="db";capsChanged();renderAll();setStatus(true)}
   catch(e){mode="db";renderAll();setStatus(false,e)}
   setInterval(()=>{if(!document.hidden)sync()},20000);
+  checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},30*60*1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 })();
 const of=k=>items.filter(x=>x.kind===k);
@@ -54,6 +55,40 @@ const tasks=()=>of("task");
 const letters=()=>of("letter").sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
 const notes=()=>of("note").sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));
 const contacts=()=>of("contacts").sort((a,b)=>String(a.name).localeCompare(String(b.name),"hi"));
+
+/* ---------- app update ---------- */
+const PAGE_BUILD=document.body.dataset.build||"";
+let updState=null,updConfirm=false,newBuildShown=false;
+function buildCheck(build){
+  // The server was updated (by anyone): offer a reload so this page runs the new code too.
+  if(!build||build===PAGE_BUILD||newBuildShown)return;newBuildShown=true;
+  $("#upd-banner").hidden=false;$("#upd-banner-text").textContent="ऐप अपडेट हो गया है। नया version देखने के लिए पेज दोबारा लोड करें।";
+  const go=$("#upd-banner-go");go.textContent="पेज दोबारा लोड करें";go.href="#";go.onclick=e=>{e.preventDefault();location.reload()}}
+function renderUpdate(st){
+  updState=st;const msg=$("#upd-msg"),btn=$("#upd-apply");updConfirm=false;btn.textContent="अभी अपडेट करें";
+  $("#upd-current").textContent=st.current||"—";$("#upd-latest").textContent=st.latest||"—";
+  const n=$("#n-update");n.textContent=st.available?"1":"";
+  if(!newBuildShown)$("#upd-banner").hidden=!(st.available&&st.canApply);
+  btn.disabled=!(st.enabled&&st.available&&st.canApply);
+  msg.className="status";
+  if(!st.enabled){msg.textContent=st.reason||"अपडेट बंद है।"}
+  else if(st.error){msg.textContent=st.error}
+  else if(st.available){msg.className="status note-box";msg.textContent=st.canApply?"नया version उपलब्ध है। “अभी अपडेट करें” दबाएँ।":"नया version उपलब्ध है। व्यवस्थापक (admin) से अपडेट करवाएँ।"}
+  else{msg.className="status ok-box";msg.textContent="ऐप सबसे नए version पर है।"}
+  $("#upd-note").textContent=st.enabled&&st.canRestart===false?"यह सर्वर serve.py से नहीं चल रहा, इसलिए अपडेट के बाद उसे खुद दोबारा चालू करना होगा।":"अपडेट में 10–30 सेकंड लगते हैं। उस दौरान सभी साथियों के लिए ऐप कुछ पल रुकेगा, फिर अपने-आप चलने लगेगा।"}
+async function checkUpdate(){try{renderUpdate(await api("/api/update"))}catch(e){$("#upd-msg").textContent="अपडेट की जाँच नहीं हो पाई: "+(e.message||"")}}
+$("#upd-check").onclick=async e=>{const b=e.currentTarget;b.disabled=true;$("#upd-msg").textContent="जाँच हो रही है…";await checkUpdate();b.disabled=false};
+$("#upd-apply").onclick=async e=>{const btn=e.currentTarget;
+  if(!updConfirm){updConfirm=true;btn.textContent="पक्का? फिर से दबाएँ";$("#upd-msg").className="status note-box";$("#upd-msg").textContent="ऐप कुछ सेकंड के लिए रुकेगा। आपका डेटा सुरक्षित रहेगा। आगे बढ़ने के लिए बटन फिर से दबाएँ।";return}
+  btn.disabled=true;$("#upd-check").disabled=true;const msg=$("#upd-msg");msg.className="status";msg.textContent="नया version डाउनलोड हो रहा है…";
+  let r;try{r=await api("/api/update",{method:"POST"})}catch(err){msg.className="status note-box";msg.textContent=err.message||"अपडेट नहीं लग पाया।";$("#upd-check").disabled=false;return}
+  if(!r.restarting){msg.className="status note-box";msg.textContent=r.message;$("#upd-check").disabled=false;return}
+  msg.textContent="अपडेट लग गया ("+r.version+")। ऐप दोबारा शुरू हो रहा है…";
+  await new Promise(res=>setTimeout(res,3000));
+  for(let i=0;i<45;i++){ // wait up to ~90 s for the new server
+    try{const st=await api("/api/update");if(st.build&&st.build!==PAGE_BUILD){msg.textContent="हो गया! नया version खुल रहा है…";setTimeout(()=>location.reload(),800);return}}catch(err){}
+    await new Promise(res=>setTimeout(res,2000))}
+  msg.className="status note-box";msg.textContent="सर्वर अभी वापस नहीं आया। डेस्कटॉप शॉर्टकट से ऐप खोलें।"};
 
 /* ---------- files the browser downloads ---------- */
 function downloadFile(name,data,type){
@@ -107,7 +142,7 @@ const fyStart=()=>{const d=new Date();return(d.getMonth()>=3?d.getFullYear():d.g
 $("#t-sec").innerHTML=SEC_OPTS.map(o=>'<option value="'+o[0]+'">'+(o[0]?o[1]:"— कोई नहीं —")+'</option>').join("");
 $("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+s.hi+' <span class="n" id="n-s-'+s.id+'"></span></a>').join("");
 
-const VIEWS=["home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
+const VIEWS=["update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav.side a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});

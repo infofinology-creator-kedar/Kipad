@@ -28,10 +28,12 @@ def _err(code, message, status):
     return jsonify(error=code, message=message), status
 
 
-@bp.before_request
+@bp.before_app_request
 def require_app_header():
-    # Cross-site forms cannot set custom headers, so this blocks CSRF on every state-changing call.
-    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("X-Requested-With") != "dm-app":
+    # Cross-site forms cannot set custom headers, so this blocks CSRF on every state-changing
+    # /api/ call, whichever blueprint serves it.
+    if (request.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS")
+            and request.headers.get("X-Requested-With") != "dm-app"):
         return _err("csrf", "अनुरोध अस्वीकार।", 400)
 
 
@@ -53,6 +55,7 @@ def bootstrap():
         ai=ai.enabled(),
         items=[_row_to_item(r) for r in rows],
         cursor=now,
+        build=current_app.config.get("BUILD_ID"),
     )
 
 
@@ -62,7 +65,7 @@ def changes():
     since = request.args.get("since", type=float, default=0.0)
     rows = get_db().execute("SELECT * FROM items WHERE updated_at > ? ORDER BY updated_at", (since,)).fetchall()
     cursor = rows[-1]["updated_at"] if rows else since
-    return jsonify(items=[_row_to_item(r) for r in rows], cursor=cursor)
+    return jsonify(items=[_row_to_item(r) for r in rows], cursor=cursor, build=current_app.config.get("BUILD_ID"))
 
 
 def _next_stamp(db):

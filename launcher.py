@@ -165,6 +165,18 @@ def update_if_available(running, force=False):
     return running
 
 
+def restart_after(pid):
+    """Used by the in-app update button: wait for the old server to exit, then start the new code."""
+    for _ in range(120):  # up to 60 seconds
+        time.sleep(0.5)
+        if not port_open():
+            break
+    else:
+        return 1
+    start_server()
+    return 0
+
+
 def launch(force_update=False):
     if port_open() and not our_app_running():
         notify(f"पोर्ट {PORT} पर कोई दूसरा प्रोग्राम चल रहा है।\n"
@@ -354,4 +366,6 @@ def create_shortcut():
 if __name__ == "__main__":
     if "--create-shortcut" in sys.argv:
         sys.exit(create_shortcut())
+    if "--restart-after" in sys.argv:
+        sys.exit(restart_after(int(sys.argv[sys.argv.index("--restart-after") + 1])))
     sys.exit(launch(force_update="--update" in sys.argv))
