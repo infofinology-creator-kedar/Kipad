@@ -1,0 +1,16 @@
+{% extends "page.html" %}
+{% block title %}पहली बार सेटअप{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>पहली बार सेटअप</h1>
+  <p class="sub">व्यवस्थापक (admin) का खाता बनाएँ। बाद में इसी खाते से बाकी साथियों के खाते बना सकेंगे।</p>
+  <form method="post" style="margin-top:14px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="f">पूरा नाम / पद<input id="name" name="name" placeholder="जैसे: मुख्य लिपिक" required></label>
+    <label class="f">यूज़र-नेम<input id="username" name="username" autocomplete="username" autocapitalize="none" placeholder="जैसे: headclerk" required></label>
+    <label class="f">पासवर्ड <span class="hint">कम से कम 8 अक्षर</span><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="f">पासवर्ड दोबारा<input id="password2" name="password2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button class="primary" type="submit">खाता बनाएँ</button>
+  </form>
+</div>
+{% endblock %}

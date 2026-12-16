@@ -1,0 +1,71 @@
+"""DFO Office DM Section Management – Flask web app.
+
+Run locally:  flask --app dmsection run --host 0.0.0.0 --port 5000
+"""
+import os
+import secrets
+from datetime import timedelta
+
+from flask import Flask, render_template
+
+__version__ = "1.0.0"
+
+
+def _secret_key(instance_path):
+    env = os.environ.get("DM_SECRET_KEY")
+    if env:
+        return env
+    path = os.path.join(instance_path, "secret_key")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+        os.chmod(path, 0o600)
+    with open(path) as f:
+        return f.read().strip()
+
+
+def create_app(test_config=None):
+    app = Flask(__name__, instance_relative_config=True)
+    instance = os.environ.get("DM_INSTANCE_PATH") or app.instance_path
+    app.instance_path = instance
+    os.makedirs(instance, exist_ok=True)
+
+    app.config.from_mapping(
+        DATABASE=os.path.join(instance, "dm.sqlite3"),
+        UPLOAD_FOLDER=os.path.join(instance, "uploads"),
+        MAX_CONTENT_LENGTH=25 * 1024 * 1024,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("DM_SECURE_COOKIES", "0") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(days=14),
+        OFFICE_NAME=os.environ.get("DM_OFFICE_NAME", "कार्यालय रायगढ़ वनमण्डल, रायगढ़ (छ.ग.)"),
+    )
+    if test_config:
+        app.config.update(test_config)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = _secret_key(instance)
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    from . import api, auth, db
+
+    db.init_app(app)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(api.bp)
+
+    @app.context_processor
+    def office():
+        return {"office_name": app.config["OFFICE_NAME"], "app_version": __version__}
+
+    @app.get("/")
+    @auth.login_required
+    def index():
+        return render_template("index.html")
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
+        return resp
+
+    return app

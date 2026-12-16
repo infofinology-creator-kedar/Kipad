@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block title %}DM Section{% endblock %} – {{ office_name }}</title>
+<meta name="theme-color" content="#1F5D46">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+</head>
+<body>
+<main class="auth">
+  <div class="card {% block cardclass %}{% endblock %}">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="31" fill="var(--accent)"/>
+        <circle cx="32" cy="32" r="27" fill="var(--accent-fg)"/>
+        <path d="M32 9 L44 25 H38 L47 37 H40 L50 49 H14 L24 37 H17 L26 25 H20 Z" fill="var(--accent)"/>
+        <rect x="29" y="48" width="6" height="8" rx="1" fill="#7A4E2D"/>
+      </svg>
+      <div><b>{{ office_name }}</b><span class="meta">DM Section Management</span></div>
+    </div>
+    {% for message in get_flashed_messages() %}<p class="flash" role="alert">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+</body>
+</html>

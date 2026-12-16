@@ -1,0 +1,111 @@
+# DFO Office DM Section Management
+
+रायगढ़ वनमण्डल कार्यालय के लिए Flask वेब ऐप। ऑफिस के एक कंप्यूटर पर चलाएँ, फिर ऑफिस WiFi से iPad, फ़ोन या किसी भी कंप्यूटर के ब्राउज़र में खोलें। सभी साथी अपने-अपने खाते से लॉगिन करते हैं और एक ही डेटा पर काम करते हैं।
+
+A Flask web app for the Divisional Forest Office: registers, letters, notesheets and section-wise tracking, shared by everyone on the office network.
+
+## क्या-क्या है
+
+| हिस्सा | फ़ंक्शन |
+|---|---|
+| **डैशबोर्ड** | निकल चुकी तारीखें, लंबित कार्य/आवक/RTI, अगले 14 दिन, "ध्यान दें", शाखा-वार स्थिति |
+| **8 शाखाएँ** | तकनीकी, व्यय, स्थापना, मुख्य लिपिक, कैम्पा, राजस्व, अंकेक्षण, सूचना का अधिकार। हर शाखा के आवक, कार्य और रजिस्टर |
+| **लेखन** | पत्र / आदेश / ज्ञापन / परिपत्र / स्मरण पत्र, नोटशीट, Word (.doc) फ़ाइल, फ़ॉर्मेट सहित कॉपी |
+| **रजिस्टर** | आवक (PDF/फ़ोटो संलग्न), जावक (जवाब अपेक्षित, स्मरण), नस्ती, RTI, कोर्ट/वि.स. प्रश्न, FC प्रकरण, मौका निरीक्षण, देयक, स्थापना प्रकरण, कैम्पा कार्य, वन अपराध (POR), ऑडिट कंडिकाएँ, अवकाश, बैठक, फ़ोन/पता डायरी |
+| **AI (वैकल्पिक)** | पत्र/नोटशीट का मसौदा, Kruti Dev → Unicode, अनुवाद, सार (Claude API से) |
+| **अन्य** | हर रजिस्टर का Excel (.csv), कैलेंडर (.ics) रिमाइंडर, पूरा JSON बैकअप और वापस लाना, उपयोगकर्ता प्रबंधन |
+
+## सर्वर पर लगाना (Windows या Linux)
+
+ज़रूरत: Python 3.10 या नया।
+
+```bash
+# 1. कोड लें और फ़ोल्डर में जाएँ
+cd Kipad
+
+# 2. वर्चुअल एनवायरनमेंट और पैकेज
+python -m venv .venv
+# Windows:  .venv\Scripts\activate
+# Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+
+# 3. चलाएँ
+python serve.py
+```
+
+अब इसी कंप्यूटर पर `http://localhost:5000` खोलें। पहली बार **सेटअप** पेज आएगा, वहाँ व्यवस्थापक (admin) का खाता बनाएँ।
+
+### iPad / दूसरे कंप्यूटर से खोलना
+
+1. सर्वर कंप्यूटर का IP पता देखें: Windows में `ipconfig` (IPv4 Address), Linux में `hostname -I`। जैसे `192.168.1.20`।
+2. iPad उसी WiFi पर हो, Safari में खोलें: `http://192.168.1.20:5000`
+3. Share → **Add to Home Screen** से ऐप की तरह आइकन बना लें।
+4. Windows Firewall पूछे तो **Private network** पर अनुमति दें।
+
+### साथियों के खाते
+
+ऐप में ऊपर दाईं तरफ़ 👤 → **उपयोगकर्ता प्रबंधन** से खाते जोड़ें, पासवर्ड बदलें या हटाएँ। कमांड लाइन से भी:
+
+```bash
+flask --app dmsection create-user estab --name "स्थापना लिपिक"          # सामान्य खाता
+flask --app dmsection create-user dfo --name "वनमण्डलाधिकारी" --admin  # व्यवस्थापक
+```
+
+## सेटिंग (environment variables)
+
+| नाम | काम | डिफ़ॉल्ट |
+|---|---|---|
+| `DM_PORT`, `DM_HOST` | सर्वर का पोर्ट और पता | `5000`, `0.0.0.0` |
+| `DM_OFFICE_NAME` | ऊपर दिखने वाला कार्यालय का नाम | `कार्यालय रायगढ़ वनमण्डल, रायगढ़ (छ.ग.)` |
+| `DM_INSTANCE_PATH` | डेटाबेस और संलग्न फ़ाइलों का फ़ोल्डर | `instance/` |
+| `DM_SECRET_KEY` | लॉगिन कुकी की गुप्त कुंजी | पहली बार अपने-आप बनती है (`instance/secret_key`) |
+| `DM_SECURE_COOKIES` | HTTPS के पीछे चलाएँ तो `1` | `0` |
+| `ANTHROPIC_API_KEY` | AI सुविधा के लिए Claude API कुंजी | — (बिना कुंजी AI बटन बंद रहते हैं) |
+| `DM_CLAUDE_MODEL`, `DM_CLAUDE_EFFORT` | AI मॉडल और effort | `claude-opus-5-5`, `medium` |
+| `DM_AI` | `off` करें तो AI पूरी तरह बंद | `on` |
+
+### AI चालू करना
+
+AI वैकल्पिक है, इसके बिना बाकी सब चलता है। चालू करने के लिए सर्वर कंप्यूटर पर Anthropic API से साइन-इन करें:
+
+```bash
+ant auth login        # या ANTHROPIC_API_KEY सेट करें
+```
+
+Windows पर कुंजी सेट करने के लिए: `setx ANTHROPIC_API_KEY "..."`, फिर नया Command Prompt खोलकर `python serve.py` चलाएँ। AI का इस्तेमाल Anthropic के API बिल में जुड़ता है। मसौदे भेजने से पहले हमेशा पढ़ लें। AI पत्र क्रमांक या तारीख खुद नहीं भरता, उनकी जगह "—" लिखता है।
+
+## बैकअप
+
+* **कैलेंडर और बैकअप** पेज → **पूरा बैकअप डाउनलोड (.json)**। हर हफ़्ते एक बार लें।
+* व्यवस्थापक उसी पेज से **बैकअप वापस लाएँ** कर सकते हैं।
+* पूरी सुरक्षा के लिए सर्वर बंद करके `instance/` फ़ोल्डर (डेटाबेस `dm.sqlite3` और `uploads/`) की कॉपी पेन ड्राइव पर रखें।
+
+## सुरक्षा
+
+* हर अनुरोध पर लॉगिन ज़रूरी है। पासवर्ड hash करके रखे जाते हैं, और फ़ॉर्म/API पर CSRF से बचाव है।
+* ऐप को सिर्फ़ ऑफिस नेटवर्क पर रखें। इंटरनेट पर खोलना हो तो HTTPS वाले reverse proxy (जैसे Caddy या nginx) के पीछे चलाएँ और `DM_SECURE_COOKIES=1` रखें।
+* "फ़ॉर्मेट सहित कॉपी" ब्राउज़र सिर्फ़ HTTPS या localhost पर पूरा करने देता है। सादे `http://192.168…` पते पर पत्र चुना हुआ मिलेगा, तब Copy दबाएँ।
+
+## डेवलपमेंट
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q                               # tests
+flask --app dmsection run --debug --port 5000     # auto-reload dev server
+```
+
+```
+dmsection/
+  __init__.py     app factory, settings
+  db.py           SQLite + CLI (init-db, create-user)
+  schema.sql      tables: users, items, uploads
+  auth.py         login, setup, users, password
+  api.py          JSON API: items + change feed, upload, import, AI
+  ai.py           Claude API prompts (letter, note, Kruti Dev, translate, summary)
+  templates/      index.html (app), login/setup/users/password pages
+  static/         css/app.css, js/app.js, icons
+serve.py          production server (waitress)
+tests/            pytest
+```
+
+हर रिकॉर्ड `items` तालिका में एक JSON पंक्ति है (`kind` बताता है कि वह किस रजिस्टर का है)। ब्राउज़र हर 20 सेकंड में `/api/items?since=…` से बदलाव लेता है, इसलिए एक साथी का बदलाव बाकी सबको अपने-आप दिखता है।

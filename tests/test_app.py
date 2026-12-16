@@ -1,0 +1,180 @@
+import io
+import re
+
+import pytest
+
+from dmsection import ai, create_app
+
+H = {"X-Requested-With": "dm-app"}
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch):
+    monkeypatch.setenv("DM_INSTANCE_PATH", str(tmp_path))
+    monkeypatch.setenv("DM_AI", "off")
+    return create_app({"TESTING": True, "SECRET_KEY": "test"})
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def csrf(client, path):
+    html = client.get(path).get_data(as_text=True)
+    return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
+
+
+def setup_admin(client):
+    token = csrf(client, "/setup")
+    r = client.post("/setup", data={"csrf": token, "name": "मुख्य लिपिक", "username": "hc",
+                                    "password": "secret123", "password2": "secret123"})
+    assert r.status_code == 302
+    return client
+
+
+def test_first_run_redirects_to_setup(client):
+    assert client.get("/").headers["Location"].startswith("/login")
+    assert client.get("/login").headers["Location"] == "/setup"
+
+
+def test_setup_then_index(client):
+    setup_admin(client)
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "मुख्य लिपिक" in r.get_data(as_text=True)
+
+
+def test_login_wrong_and_right_password(client):
+    setup_admin(client)
+    token = csrf(client, "/")  # logout form on the index page
+    client.post("/logout", data={"csrf": token})
+    token = csrf(client, "/login")
+    r = client.post("/login", data={"csrf": token, "username": "hc", "password": "wrong"})
+    assert "गलत" in r.get_data(as_text=True)
+    r = client.post("/login", data={"csrf": token, "username": "HC", "password": "secret123"})
+    assert r.status_code == 302
+
+
+def test_api_requires_login(client):
+    r = client.get("/api/bootstrap")
+    assert r.status_code == 401 and r.get_json()["error"] == "login_required"
+
+
+def test_item_crud_and_change_feed(client):
+    setup_admin(client)
+    boot = client.get("/api/bootstrap").get_json()
+    assert boot["items"] == [] and boot["ai"] is False and boot["user"]["isAdmin"] is True
+    cursor = boot["cursor"]
+
+    r = client.put("/api/items/abc1", json={"kind": "inward", "no": "1", "subj": "सत्यापन", "status": "pend"}, headers=H)
+    assert r.status_code == 200
+    item = r.get_json()["item"]
+    assert item["id"] == "abc1" and item["kind"] == "inward" and item["subj"] == "सत्यापन"
+
+    feed = client.get(f"/api/items?since={cursor}").get_json()
+    assert [i["id"] for i in feed["items"]] == ["abc1"]
+    cursor = feed["cursor"]
+
+    client.put("/api/items/abc1", json={"kind": "inward", "no": "1", "subj": "बदला", "status": "done"}, headers=H)
+    assert client.get("/api/bootstrap").get_json()["items"][0]["subj"] == "बदला"
+
+    assert client.delete("/api/items/abc1", headers=H).status_code == 200
+    feed = client.get(f"/api/items?since={cursor}").get_json()
+    assert feed["items"][0]["deleted"] is True
+    assert client.get("/api/bootstrap").get_json()["items"] == []
+
+
+def test_writes_need_app_header(client):
+    setup_admin(client)
+    r = client.put("/api/items/x1", json={"kind": "task", "title": "t"})
+    assert r.status_code == 400 and r.get_json()["error"] == "csrf"
+
+
+def test_rejects_bad_kind_and_id(client):
+    setup_admin(client)
+    assert client.put("/api/items/x1", json={"kind": "hack"}, headers=H).status_code == 400
+    assert client.put("/api/items/bad id!", json={"kind": "task"}, headers=H).status_code in (400, 404)
+
+
+def test_kind_cannot_change(client):
+    setup_admin(client)
+    client.put("/api/items/k1", json={"kind": "task", "title": "a"}, headers=H)
+    assert client.put("/api/items/k1", json={"kind": "letter"}, headers=H).status_code == 409
+
+
+def test_upload_and_download(client):
+    setup_admin(client)
+    data = {"file": (io.BytesIO(b"%PDF-1.4 test"), "patra.pdf")}
+    r = client.post("/api/upload", data=data, headers=H, content_type="multipart/form-data")
+    assert r.status_code == 200
+    url = r.get_json()["url"]
+    got = client.get(url)
+    assert got.status_code == 200 and got.data == b"%PDF-1.4 test"
+
+
+def test_upload_rejects_scripts(client):
+    setup_admin(client)
+    data = {"file": (io.BytesIO(b"<script>"), "x.html")}
+    r = client.post("/api/upload", data=data, headers=H, content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_ai_off(client):
+    setup_admin(client)
+    r = client.post("/api/ai", json={"task": "sum", "text": "पत्र"}, headers=H)
+    assert r.status_code == 503 and r.get_json()["error"] == "off"
+
+
+def test_ai_letter_parses_json(client, monkeypatch):
+    setup_admin(client)
+    monkeypatch.setenv("DM_AI", "on")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(ai, "_ask", lambda prompt, max_tokens=16000: 'यह रहा: {"type":"ज्ञापन","subj":"बैठक","body":"उपरोक्त"}')
+    r = client.post("/api/ai", json={"task": "letter", "text": "बैठक का ज्ञापन", "type": "पत्र"}, headers=H)
+    d = r.get_json()["data"]
+    assert d["type"] == "ज्ञापन" and d["subj"] == "बैठक" and d["cc"] == ""
+
+
+def test_admin_manages_users(client):
+    setup_admin(client)
+    token = csrf(client, "/users")
+    client.post("/users", data={"csrf": token, "action": "add", "name": "स्थापना लिपिक", "username": "estab",
+                                "password": "pass12345"})
+    assert "estab" in client.get("/users").get_data(as_text=True)
+
+
+def test_non_admin_cannot_manage_users(app):
+    c = setup_admin(app.test_client())
+    token = csrf(c, "/users")
+    c.post("/users", data={"csrf": token, "action": "add", "name": "लिपिक", "username": "clerk", "password": "pass12345"})
+    other = app.test_client()
+    token = csrf(other, "/login")
+    other.post("/login", data={"csrf": token, "username": "clerk", "password": "pass12345"})
+    assert other.get("/users").status_code == 403
+    assert other.get("/api/bootstrap").get_json()["user"]["isAdmin"] is False
+
+
+def test_ai_hidden_without_credentials(client, monkeypatch, tmp_path):
+    setup_admin(client)
+    monkeypatch.setenv("DM_AI", "on")
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "noconfig"))
+    assert client.get("/api/bootstrap").get_json()["ai"] is False
+    r = client.post("/api/ai", json={"task": "kruti", "text": "dk;kZy;"}, headers=H)
+    assert r.status_code == 503 and r.get_json()["error"] == "off"
+
+
+def test_backup_import_admin_only(app):
+    c = setup_admin(app.test_client())
+    items = [{"id": "t1", "kind": "task", "title": "पुराना कार्य"}, {"id": "bad", "kind": "nope"}]
+    r = c.post("/api/import", json={"items": items}, headers=H)
+    assert r.get_json() == {"imported": 1, "skipped": 1}
+    assert c.get("/api/bootstrap").get_json()["items"][0]["title"] == "पुराना कार्य"
+    token = csrf(c, "/users")
+    c.post("/users", data={"csrf": token, "action": "add", "name": "लिपिक", "username": "clerk", "password": "pass12345"})
+    other = app.test_client()
+    token = csrf(other, "/login")
+    other.post("/login", data={"csrf": token, "username": "clerk", "password": "pass12345"})
+    assert other.post("/api/import", json={"items": items}, headers=H).status_code == 403

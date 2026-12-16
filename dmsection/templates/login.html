@@ -1,0 +1,15 @@
+{% extends "page.html" %}
+{% block title %}लॉगिन{% endblock %}
+{% block content %}
+<div class="panel">
+  <h1>लॉगिन</h1>
+  <p class="sub">अपने यूज़र-नेम और पासवर्ड से लॉगिन करें।</p>
+  <form method="post" style="margin-top:14px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="f">यूज़र-नेम<input id="username" name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label class="f">पासवर्ड<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit">लॉगिन करें</button>
+  </form>
+</div>
+<p class="meta">पासवर्ड भूल गए? व्यवस्थापक (admin) से नया पासवर्ड बनवाएँ।</p>
+{% endblock %}

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DM Section – {{ office_name }}</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DM Section">
+<meta name="theme-color" content="#1F5D46">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+</head>
+<body data-office="{{ office_name }}">
+<header class="bar"><div class="in">
+  <button id="menubtn" aria-controls="side" aria-expanded="false">☰ मेनू</button>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" role="img" aria-label="वन कार्यालय का चिह्न">
+      <circle cx="32" cy="32" r="31" fill="var(--accent-fg)"/>
+      <circle cx="32" cy="32" r="27" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+      <path d="M32 9 L44 25 H38 L47 37 H40 L50 49 H14 L24 37 H17 L26 25 H20 Z" fill="var(--accent)"/>
+      <rect x="29" y="48" width="6" height="8" rx="1" fill="#7A4E2D"/>
+      <path d="M12 56 Q32 50 52 56" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <div class="nm"><b>{{ office_name }}</b><small>DM Section Management</small></div>
+  </div>
+  <div class="where" id="where"></div>
+  <details class="usermenu">
+    <summary aria-label="खाता">👤 <span>{{ g.user["name"] }}</span></summary>
+    <div class="um-pop">
+      <div class="meta">{{ g.user["username"] }}{% if g.user["is_admin"] %} · व्यवस्थापक{% endif %}</div>
+      <a href="{{ url_for('auth.password') }}">पासवर्ड बदलें</a>
+      {% if g.user["is_admin"] %}<a href="{{ url_for('auth.users') }}">उपयोगकर्ता प्रबंधन</a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">लॉगआउट</button></form>
+    </div>
+  </details>
+</div></header>
+
+<div class="shell">
+<nav class="side" id="side" aria-label="मुख्य मेनू">
+  <div class="grp">मुख्य</div>
+  <a href="#home" data-v="home">डैशबोर्ड <span class="n" id="n-home"></span></a>
+  <a href="#tasks" data-v="tasks">कार्य सूची <span class="n" id="n-tasks"></span></a>
+  <div class="grp">शाखाएँ</div>
+  <div id="secnav"></div>
+  <div class="grp">लेखन</div>
+  <a href="#letter" data-v="letter">पत्र / आदेश / ज्ञापन</a>
+  <a href="#note" data-v="note">नोटशीट</a>
+  <a href="#tools" data-v="tools">AI और भाषा उपकरण</a>
+  <div class="grp">रजिस्टर</div>
+  <a href="#inward" data-v="inward">आवक रजिस्टर <span class="n" id="n-inward"></span></a>
+  <a href="#register" data-v="register">जावक रजिस्टर <span class="n" id="n-register"></span></a>
+  <a href="#file" data-v="file">नस्ती रजिस्टर <span class="n" id="n-file"></span></a>
+  <a href="#rti" data-v="rti">RTI आवेदन <span class="n" id="n-rti"></span></a>
+  <a href="#court" data-v="court">कोर्ट केस / वि.स. प्रश्न <span class="n" id="n-court"></span></a>
+  <div class="grp">वन कार्य</div>
+  <a href="#fc" data-v="fc">FC प्रकरण <span class="n" id="n-fc"></span></a>
+  <a href="#insp" data-v="insp">मौका निरीक्षण</a>
+  <div class="grp">प्रशासन</div>
+  <a href="#leave" data-v="leave">अवकाश रजिस्टर</a>
+  <a href="#meet" data-v="meet">बैठक और कार्यवृत्त</a>
+  <a href="#contacts" data-v="contacts">फ़ोन / पता डायरी</a>
+  <div class="grp">अन्य</div>
+  <a href="#google" data-v="google">कैलेंडर और बैकअप</a>
+  <a href="#guide" data-v="guide">iPad गाइड</a>
+</nav>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view" id="v-home">
+    <div class="head">
+      <div><h1 id="greet">नमस्ते</h1><p class="sub" id="today"></p></div>
+      <div class="actions"><button class="primary" data-go="letter">नया पत्र</button><button data-go="inward">आवक दर्ज करें</button><button data-go="tasks">कार्य जोड़ें</button></div>
+    </div>
+    <div class="grid stats">
+      <a class="panel stat alert" href="#home" id="st-over"><b id="s-over">0</b><span>तारीख निकल गई</span></a>
+      <a class="panel stat" href="#tasks"><b id="s-open">0</b><span>लंबित कार्य</span></a>
+      <a class="panel stat" href="#inward"><b id="s-in">0</b><span>लंबित आवक पत्र</span></a>
+      <a class="panel stat" href="#rti"><b id="s-rti">0</b><span>लंबित RTI</span></a>
+    </div>
+    <div class="grid three" style="margin-top:16px">
+      <div class="panel"><div class="label">आने वाली तारीखें (14 दिन)</div><ul class="mini" id="d-upcoming"></ul></div>
+      <div class="panel"><div class="label">ध्यान दें</div><ul class="mini" id="d-attn"></ul></div>
+      <div class="panel"><div class="label">हाल के जावक पत्र</div><ul class="mini" id="d-letters"></ul><p class="sub" id="d-next" style="margin-top:10px"></p></div>
+    </div>
+    <div class="panel" style="margin-top:16px"><div class="label">शाखा-वार स्थिति</div><div class="secgrid" id="d-secs"></div></div>
+    <p class="status" id="store-status" style="margin-top:14px"></p>
+  </section>
+
+  <!-- TASKS -->
+  <section class="view" id="v-tasks" hidden>
+    <div class="head"><div><h1>कार्य सूची</h1><p class="sub">फ़ाइल, पत्र, मीटिंग और रिपोर्ट की समय सीमा एक जगह।</p></div><button data-csv="task">Excel (.csv) में डाउनलोड</button></div>
+    <form class="panel" id="task-form" style="margin-bottom:16px">
+      <div class="row">
+        <label class="f" style="flex:3 1 260px">कार्य<input id="t-title" required placeholder="जैसे: मुख्य वन संरक्षक को पालन प्रतिवेदन भेजना"></label>
+        <label class="f">अंतिम तिथि<input id="t-due" type="date"></label>
+        <label class="f">प्राथमिकता<select id="t-pri"><option value="high">उच्च</option><option value="mid" selected>सामान्य</option><option value="low">कम</option></select></label>
+        <label class="f">शाखा<select id="t-sec"></select></label>
+        <div style="flex:0 0 auto"><button class="primary" type="submit">जोड़ें</button></div>
+      </div>
+    </form>
+    <div class="panel">
+      <div class="filters" role="group" aria-label="फ़िल्टर" id="t-filters">
+        <button aria-pressed="true" data-f="open">लंबित</button>
+        <button aria-pressed="false" data-f="today">आज</button>
+        <button aria-pressed="false" data-f="over">समय सीमा पार</button>
+        <button aria-pressed="false" data-f="done">पूर्ण</button>
+        <button aria-pressed="false" data-f="all">सभी</button>
+      </div>
+      <ul class="tasklist" id="t-list" style="margin-top:8px"></ul>
+    </div>
+  </section>
+
+  <!-- LETTER -->
+  <section class="view" id="v-letter" hidden>
+    <div class="head"><div><h1>पत्र / आदेश / ज्ञापन / परिपत्र</h1><p class="sub">बाईं तरफ़ भरें, दाईं तरफ़ दस्तावेज़ बनता दिखेगा। फिर कॉपी करें या सीधे Google Doc बनाएँ।</p></div></div>
+    <div class="aibar"><input id="l-ai" placeholder="AI से मसौदा: जैसे “SECL को सत्यापित पालन प्रतिवेदन भेजने का पत्र”"><button id="l-aibtn">AI से भरें</button></div>
+    <div class="builder">
+      <form class="form" id="l-form" autocomplete="off">
+        <details class="sec" open><summary>प्रकार, क्रमांक और दिनांक</summary><div class="inner">
+          <label class="f">प्रकार<select id="l-type"><option value="पत्र">पत्र</option><option value="आदेश">आदेश</option><option value="ज्ञापन">ज्ञापन</option><option value="परिपत्र">परिपत्र</option><option value="स्मरण पत्र">स्मरण पत्र</option></select></label>
+          <div class="row">
+            <label class="f">क्रमांक<input id="l-no"></label>
+            <label class="f">दिनांक<input id="l-date"></label>
+          </div>
+          <div class="row">
+            <label class="f">पृ. क्रमांक (प्रतिलिपि)<input id="l-pno"></label>
+            <label class="f">स्थान<input id="l-place"></label>
+          </div>
+          <div class="actions"><button type="button" id="l-todaybtn" class="sm">आज की तारीख</button></div>
+        </div></details>
+        <details class="sec" open><summary>प्रति और विषय</summary><div class="inner">
+          <label class="f">प्रति <span class="hint">हर पंक्ति अलग लाइन में। आदेश में खाली छोड़ सकते हैं</span><textarea id="l-to" rows="3"></textarea></label>
+          <div class="pick"><select id="l-topick" aria-label="डायरी से प्रति चुनें"></select></div>
+          <label class="f">विषय<textarea id="l-subj" rows="2"></textarea></label>
+          <label class="f">संदर्भ <span class="hint">हर संदर्भ नई लाइन में, नंबर अपने-आप लगेंगे</span><textarea id="l-refs" rows="4"></textarea></label>
+        </div></details>
+        <details class="sec" open><summary>मुख्य भाग</summary><div class="inner">
+          <label class="f">विवरण <span class="hint">पैराग्राफ़ के बीच एक खाली लाइन छोड़ें</span><textarea id="l-body" rows="10"></textarea></label>
+          <label class="f">संलग्न<input id="l-encl"></label>
+        </div></details>
+        <details class="sec"><summary>प्रतिलिपि और हस्ताक्षर</summary><div class="inner">
+          <label class="f">प्रतिलिपि <span class="hint">हर प्राप्तकर्ता नई लाइन में</span><textarea id="l-cc" rows="4"></textarea></label>
+          <div class="pick"><select id="l-ccpick" aria-label="डायरी से प्रतिलिपि चुनें"></select></div>
+          <label class="f">हस्ताक्षरकर्ता<textarea id="l-sign" rows="2"></textarea></label>
+        </div></details>
+        <details class="sec"><summary>कार्यालय शीर्षक</summary><div class="inner">
+          <label class="f">कार्यालय का नाम<input id="l-office"></label>
+          <label class="f">फ़ोन / ईमेल पंक्ति<input id="l-contact"></label>
+        </div></details>
+      </form>
+      <div>
+        <div class="toolbar">
+          <button class="primary" id="l-copy">फ़ॉर्मेट सहित कॉपी</button>
+          <button id="l-gdoc">Word फ़ाइल</button>
+          <button id="l-save">जावक रजिस्टर में सहेजें</button>
+          <button id="l-new">नया खाली</button>
+          <button id="l-sample">नमूना</button>
+        </div>
+        <p class="status" id="l-msg" hidden></p>
+        <div class="sheetwrap"><article class="sheet" id="l-sheet" aria-label="पूर्वावलोकन"></article></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NOTESHEET -->
+  <section class="view" id="v-note" hidden>
+    <div class="head"><div><h1>नोटशीट</h1><p class="sub">नस्ती पर टीप लिखें: कंडिका नंबर, हाशिये में पृष्ठ संदर्भ और अधिकारियों के हस्ताक्षर की जगह अपने-आप बनती है।</p></div></div>
+    <div class="aibar"><input id="n-ai" placeholder="AI से टीप: जैसे “RTI आवेदन पर जानकारी देने हेतु अनुमोदन”"><button id="n-aibtn">AI से भरें</button></div>
+    <div class="builder">
+      <form class="form" id="n-form" autocomplete="off">
+        <details class="sec" open><summary>नस्ती की जानकारी</summary><div class="inner">
+          <div class="row"><label class="f">नस्ती क्रमांक<input id="n-file"></label><label class="f">शाखा<input id="n-sec"></label></div>
+          <label class="f">विषय<textarea id="n-subj" rows="2"></textarea></label>
+        </div></details>
+        <details class="sec" open><summary>टीप (कंडिकाएँ)</summary><div class="inner">
+          <label class="f">टीप <span class="hint">हर कंडिका के बीच एक खाली लाइन, नंबर अपने-आप</span><textarea id="n-paras" rows="11"></textarea></label>
+          <label class="f">हाशिये के संदर्भ <span class="hint">हर कंडिका के लिए एक लाइन, जैसे “पृ. 1–14/प.”</span><textarea id="n-margin" rows="3"></textarea></label>
+          <label class="f">अंतिम प्रस्ताव<input id="n-prop"></label>
+        </div></details>
+        <details class="sec" open><summary>हस्ताक्षर</summary><div class="inner">
+          <div class="row"><label class="f" style="flex:2 1 200px">प्रस्तुतकर्ता <span class="hint">पद, शाखा</span><textarea id="n-by" rows="2"></textarea></label><label class="f">दिनांक<input id="n-date"></label></div>
+          <label class="f">आगे प्रस्तुत <span class="hint">हर अधिकारी का पद नई लाइन में</span><textarea id="n-chain" rows="3"></textarea></label>
+          <label class="f">कार्यालय का नाम<input id="n-office"></label>
+        </div></details>
+        <div class="panel" style="padding:12px 14px"><div class="label">सहेजी गई नोटशीट</div><ul class="savedlist" id="n-saved"></ul></div>
+      </form>
+      <div>
+        <div class="toolbar">
+          <button class="primary" id="n-copy">फ़ॉर्मेट सहित कॉपी</button>
+          <button id="n-gdoc">Word फ़ाइल</button>
+          <button id="n-save">नोटशीट सहेजें</button>
+          <button id="n-new">नई खाली</button>
+          <button id="n-sample">नमूना</button>
+        </div>
+        <p class="status" id="n-msg" hidden></p>
+        <div class="sheetwrap"><article class="sheet ns" id="n-sheet" aria-label="नोटशीट का पूर्वावलोकन"></article></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section class="view" id="v-tools" hidden>
+    <div class="head"><div><h1>AI और भाषा उपकरण</h1><p class="sub">AI (Claude) की मदद से पुराना Kruti Dev टेक्स्ट सही हिंदी में बदलें, अंग्रेज़ी पत्रों का अनुवाद या सार बनवाएँ। नतीजा भेजने से पहले एक बार पढ़ लें।</p></div></div>
+    <p class="note-box" id="ai-off" hidden>AI सुविधा सर्वर पर चालू नहीं है। व्यवस्थापक सर्वर पर <code>ANTHROPIC_API_KEY</code> सेट करें (README देखें)।</p>
+    <div class="grid tools">
+      <div class="panel">
+        <h2>Kruti Dev → Unicode हिंदी</h2>
+        <p class="sub">ऐसा टेक्स्ट पेस्ट करें जो <code>dk;kZy; ou eaMykf/kdkjh</code> जैसा दिखता है।</p>
+        <label class="f" style="margin-top:10px">पुराना टेक्स्ट<textarea id="kd-in" rows="6"></textarea></label>
+        <div class="actions" style="margin:10px 0"><button class="primary" id="kd-go">बदलें</button><button id="kd-copy">नतीजा कॉपी</button></div>
+        <div class="out" id="kd-out" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <h2>अनुवाद और सार</h2>
+        <label class="f" style="margin-top:10px">क्या करना है<select id="tr-mode">
+          <option value="en-hi">अंग्रेज़ी → हिंदी अनुवाद (सरकारी भाषा)</option>
+          <option value="hi-en">हिंदी → अंग्रेज़ी अनुवाद (official English)</option>
+          <option value="sum">पत्र का हिंदी सार (मुख्य बिंदु और क्या करना है)</option>
+        </select></label>
+        <label class="f" style="margin-top:10px">टेक्स्ट<textarea id="tr-in" rows="6"></textarea></label>
+        <div class="actions" style="margin:10px 0"><button class="primary" id="tr-go">शुरू करें</button><button id="tr-copy">नतीजा कॉपी</button></div>
+        <div class="out" id="tr-out" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- JAVAK -->
+  <section class="view" id="v-register" hidden>
+    <div class="head"><div><h1>जावक पत्र रजिस्टर</h1><p class="sub">भेजे गए पत्रों का रिकॉर्ड। जिसका जवाब चाहिए उसे “जवाब अपेक्षित” करें, 15 दिन बाद स्मरण पत्र याद दिलाया जाएगा।</p></div><button data-csv="letter">Excel (.csv) में डाउनलोड</button></div>
+    <div class="panel">
+      <div class="regtools"><div class="filters" id="r-filters" role="group" aria-label="फ़िल्टर"><button aria-pressed="true" data-f="all">सभी</button><button aria-pressed="false" data-f="wait">जवाब अपेक्षित</button><button aria-pressed="false" data-f="late">स्मरण बाकी</button></div><input id="r-q" placeholder="विषय या क्रमांक से खोजें"></div>
+      <div class="tablewrap"><table class="reg"><thead><tr><th>क्रमांक</th><th>दिनांक</th><th>प्रकार</th><th>प्रति</th><th>विषय</th><th>जवाब</th><th></th></tr></thead><tbody id="r-body"></tbody></table></div>
+      <div class="empty" id="r-empty" hidden></div>
+    </div>
+  </section>
+
+  <!-- GENERIC REGISTERS -->
+  <div id="regviews"></div>
+  <!-- SECTIONS -->
+  <div id="secviews"></div>
+
+  <!-- CALENDAR + BACKUP -->
+  <section class="view" id="v-google" hidden>
+    <div class="head"><div><h1>कैलेंडर और बैकअप</h1><p class="sub">आने वाली तारीखें iPad/फ़ोन के कैलेंडर में डालें और पूरे डेटा का बैकअप लें।</p></div></div>
+    <div class="grid three">
+      <div class="panel" style="grid-column:1/-1">
+        <h2>कैलेंडर में तारीखें</h2>
+        <p class="sub">कार्य, पेशी, RTI, FC प्रतिवेदन और बैठक की आने वाली तारीखें। “कैलेंडर फ़ाइल” दबाने पर <code>.ics</code> फ़ाइल बनेगी। iPad पर उसे खोलें, फिर <b>Add to Calendar</b> दबाएँ। एक दिन पहले reminder आएगा।</p>
+        <div class="actions" style="margin-top:10px"><button id="c-all">सभी तारीखें एक साथ (.ics)</button></div>
+        <p class="status" id="c-msg" style="margin-top:8px"></p>
+        <ul class="mini" id="c-list"></ul>
+      </div>
+      <div class="panel" style="grid-column:1/-1">
+        <h2>बैकअप</h2>
+        <p class="sub">सभी रजिस्टर, पत्र, नोटशीट और कार्य एक JSON फ़ाइल में। हर हफ़्ते एक बार लेकर पेन ड्राइव या Drive में रखें। संलग्न फ़ाइलें (PDF/फ़ोटो) सर्वर के <code>instance/uploads</code> फ़ोल्डर में रहती हैं।</p>
+        <div class="actions" style="margin-top:10px"><button class="primary" id="b-json">पूरा बैकअप डाउनलोड (.json)</button>{% if g.user["is_admin"] %}<label class="btn" for="b-import">बैकअप वापस लाएँ (.json)</label><input type="file" id="b-import" accept="application/json,.json" hidden>{% endif %}</div>
+        <p class="status" id="b-msg" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="view" id="v-guide" hidden>
+    <div class="head"><div><h1>iPad गाइड</h1><p class="sub">iPad A16 पर ऑफिस का काम: ज़रूरी सेटअप एक जगह।</p></div></div>
+    <div class="guide">
+      <details open><summary>Word, Excel के लिए ऐप्स<span class="pill tag">शुरुआत</span></summary><div class="gb"><ul>
+        <li><b>Microsoft 365 Copilot</b> ऐप (या अलग Word, Excel, PowerPoint) App Store से लें।</li>
+        <li>iPad A16 की स्क्रीन 11 इंच है, इसलिए फ़ाइल <b>edit</b> करने के लिए Microsoft 365 subscription चाहिए। बिना subscription के सिर्फ़ देख सकते हैं।</li>
+        <li>ऑफिस ने Microsoft 365 वाला ईमेल ID दिया है, तो उसी से लॉगिन करें, editing मुफ़्त चालू होगी।</li>
+        <li>मुफ़्त विकल्प: <b>Pages / Numbers</b>, <b>Google Docs / Sheets</b>, <b>WPS Office</b>।</li>
+      </ul></div></details>
+      <details><summary>कीबोर्ड, माउस और सहायक उपकरण</summary><div class="gb"><ul>
+        <li><b>Keyboard</b>: Magic Keyboard (iPad A16), Logitech Combo Touch या कोई भी Bluetooth कीबोर्ड।</li>
+        <li><b>Mouse</b>: कोई भी Bluetooth माउस।</li>
+        <li><b>Apple Pencil (USB-C)</b>: PDF पर हस्ताक्षर और नोट्स के लिए।</li>
+        <li><b>USB-C Hub</b>: पेन ड्राइव, HDMI मॉनिटर।</li>
+        <li>शॉर्टकट: <kbd>Cmd</kbd>+<kbd>C</kbd> कॉपी, <kbd>Cmd</kbd>+<kbd>V</kbd> पेस्ट, <kbd>Cmd</kbd>+<kbd>Z</kbd> undo।</li>
+      </ul></div></details>
+      <details><summary>फ़ाइलें, प्रिंट और स्कैन</summary><div class="gb"><ul>
+        <li><b>Files</b> ऐप में OneDrive या Google Drive जोड़ें।</li>
+        <li><b>प्रिंट</b>: WiFi प्रिंटर हो तो AirPrint से सीधा प्रिंट।</li>
+        <li><b>स्कैन</b>: Files या Notes ऐप में “Scan Documents”। स्कैन की PDF आवक रजिस्टर में 📎 से जोड़ सकते हैं।</li>
+        <li>iPadOS 26 पर अपडेट करें, Word और Excel साथ-साथ खिड़कियों में खुलते हैं।</li>
+      </ul><p class="note-box">iPad पर Excel की Macros (VBA) नहीं चलतीं। Tally जैसा सॉफ़्टवेयर Remote Desktop से चलाना होगा।</p></div></details>
+      <details><summary>ऐप को Home Screen पर रखना</summary><div class="gb"><ol>
+        <li>iPad और सर्वर वाला कंप्यूटर एक ही ऑफिस WiFi पर हों।</li>
+        <li>Safari में सर्वर का पता खोलें, जैसे <code>http://192.168.1.20:5000</code> (व्यवस्थापक से पूछें)।</li>
+        <li>Share (☐↑) → <b>Add to Home Screen</b> → नाम “DM Section” → <b>Add</b>।</li>
+        <li>पहली बार अपने यूज़र-नेम और पासवर्ड से लॉगिन करें, 14 दिन तक लॉगिन बना रहेगा।</li>
+      </ol></div></details>
+      <details><summary>Word फ़ाइल और कॉपी</summary><div class="gb"><ul>
+        <li>पत्र या नोटशीट पर <b>Word फ़ाइल</b> दबाने से <code>.doc</code> फ़ाइल बनती है, जो Word, Pages और Google Docs में खुलती है।</li>
+        <li><b>फ़ॉर्मेट सहित कॉपी</b> सिर्फ़ <code>https</code> या उसी कंप्यूटर (localhost) पर पूरा चलता है। ऑफिस WiFi के <code>http</code> पते पर टेक्स्ट चुना हुआ मिलेगा, तब iPad का Copy दबाएँ।</li>
+      </ul></div></details>
+      <details><summary>हिंदी में टाइपिंग<span class="pill tag">ज़रूरी</span></summary><div class="gb">
+        <p><b>तरीका 1 (Transliteration)</b>: Settings → General → Keyboard → Keyboards → Add New Keyboard → Hindi → <b>Hindi (Transliteration)</b>। <code>namaste</code> लिखेंगे तो <b>नमस्ते</b>। 🌐 या <kbd>Ctrl</kbd>+<kbd>Space</kbd> से भाषा बदलें।</p>
+        <p><b>तरीका 2 (बोलकर)</b>: Settings → General → Keyboard → <b>Enable Dictation</b>, फिर हिंदी कीबोर्ड पर 🎤।</p>
+        <p><b>तरीका 3</b>: <b>Gboard</b> ऐप।</p>
+        <p class="note-box">Kruti Dev फ़ॉन्ट iPad पर नहीं चलता। ऐसा टेक्स्ट “AI और भाषा उपकरण” में Unicode में बदलें।</p>
+      </div></details>
+    </div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}"></script>
+</body>
+</html>

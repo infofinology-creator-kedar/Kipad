@@ -1,0 +1,56 @@
+{% extends "page.html" %}
+{% block title %}उपयोगकर्ता{% endblock %}
+{% block cardclass %}wide{% endblock %}
+{% block content %}
+<div class="actions"><a class="btn" href="{{ url_for('index') }}">← ऐप पर वापस</a></div>
+<div class="panel">
+  <h1>उपयोगकर्ता प्रबंधन</h1>
+  <p class="sub">हर साथी का अपना खाता बनाएँ। सभी खाते एक ही ऑफिस डेटा देखते और बदलते हैं। व्यवस्थापक बाकी खाते जोड़ और हटा सकते हैं।</p>
+  <div class="tablewrap" style="margin-top:12px">
+    <table>
+      <thead><tr><th>नाम / पद</th><th>यूज़र-नेम</th><th>भूमिका</th><th>नया पासवर्ड</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.name }}</td>
+          <td>{{ u.username }}</td>
+          <td>{% if u.is_admin %}<span class="pill ok">व्यवस्थापक</span>{% else %}<span class="pill">सामान्य</span>{% endif %}</td>
+          <td>
+            <form method="post" class="inline">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="reset"><input type="hidden" name="id" value="{{ u.id }}">
+              <input name="password" type="password" minlength="8" placeholder="नया पासवर्ड" aria-label="{{ u.username }} का नया पासवर्ड" autocomplete="new-password" required>
+              <button class="sm" type="submit">बदलें</button>
+            </form>
+          </td>
+          <td>
+            {% if u.id != g.user["id"] %}
+            <form method="post" class="inline">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ u.id }}">
+              <label class="chk"><input type="checkbox" required> पक्का</label>
+              <button class="sm" type="submit">हटाएँ</button>
+            </form>
+            {% else %}<span class="meta">(आप)</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="panel">
+  <h2>नया उपयोगकर्ता</h2>
+  <form method="post" style="margin-top:10px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="add">
+    <div class="row">
+      <label class="f">नाम / पद<input id="new-name" name="name" placeholder="जैसे: सहायक ग्रेड–2, स्थापना" required></label>
+      <label class="f">यूज़र-नेम<input id="new-username" name="username" autocapitalize="none" required></label>
+      <label class="f">पासवर्ड<input id="new-password" name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="is_admin" value="1"> व्यवस्थापक बनाएँ (बाकी खाते जोड़/हटा सकेगा)</label>
+    <div><button class="primary" type="submit">जोड़ें</button></div>
+  </form>
+</div>
+{% endblock %}
