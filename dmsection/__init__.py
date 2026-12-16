@@ -24,6 +24,15 @@ def _secret_key(instance_path):
         return f.read().strip()
 
 
+def _build_id():
+    """Version + the GitHub commit installed by the updater (if any)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".dm-version")) as f:
+            return f"{__version__}-{f.read().strip()[:7]}"
+    except OSError:
+        return __version__
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     instance = os.environ.get("DM_INSTANCE_PATH") or app.instance_path
@@ -52,9 +61,12 @@ def create_app(test_config=None):
     app.register_blueprint(auth.bp)
     app.register_blueprint(api.bp)
 
+    build = _build_id()
+
     @app.context_processor
     def office():
-        return {"office_name": app.config["OFFICE_NAME"], "app_version": __version__}
+        # build changes with every update, so browsers fetch the new app.js / app.css
+        return {"office_name": app.config["OFFICE_NAME"], "app_version": build}
 
     @app.get("/")
     @auth.login_required

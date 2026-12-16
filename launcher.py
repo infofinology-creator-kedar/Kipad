@@ -106,11 +106,71 @@ def open_app():
     webbrowser.open(URL)
 
 
-def launch():
+def ask_yes_no(message):
+    if IS_WIN:
+        try:
+            import ctypes
+            return ctypes.windll.user32.MessageBoxW(None, message, "DM Section", 0x4 | 0x20) == 6  # MB_YESNO, IDYES
+        except Exception:
+            return False
+    return False
+
+
+def pid_file():
+    folder = os.environ.get("DM_INSTANCE_PATH") or os.path.join(ROOT, "instance")
+    return os.path.join(folder, "server.pid")
+
+
+def stop_server():
+    """Stop the server this app started (serve.py writes its process id to instance/server.pid)."""
+    try:
+        with open(pid_file()) as f:
+            pid = int(f.read().strip())
+    except (OSError, ValueError):
+        return False
+    import signal
+    try:
+        os.kill(pid, signal.SIGTERM)  # TerminateProcess on Windows; also closes its console window
+    except OSError:
+        return False
+    for _ in range(40):
+        time.sleep(0.25)
+        if not port_open():
+            return True
+    return False
+
+
+def update_if_available(running, force=False):
+    """Apply a newer version from GitHub. Returns whether the server is still running."""
+    import updater
+    sha = updater.available()
+    if not sha:
+        if force:
+            print("Yeh sabse naya version hai." if updater.enabled() else "Updates band hain (DM_AUTO_UPDATE=0 ya git folder).")
+        return running
+    if running:
+        if not force and not ask_yes_no("DM Section का नया अपडेट आया है।\n\nअभी लगाएँ? ऐप कुछ सेकंड के लिए बंद होकर फिर खुलेगा।\n"
+                                        "(आपका सारा डेटा सुरक्षित रहता है।)"):
+            return running
+        if not stop_server():
+            updater.log("Could not stop the running server; update postponed")
+            notify("चल रहा सर्वर बंद नहीं हो पाया। टास्कबार से “DM Section Server” खिड़की बंद करके शॉर्टकट दोबारा खोलें।")
+            return True
+        running = False
+    try:
+        if updater.apply(sha):
+            updater.install_requirements()
+    except Exception as e:
+        updater.log(f"Update failed: {e}")
+    return running
+
+
+def launch(force_update=False):
     if port_open() and not our_app_running():
         notify(f"पोर्ट {PORT} पर कोई दूसरा प्रोग्राम चल रहा है।\n"
                f"DM_PORT सेटिंग में दूसरा पोर्ट (जैसे 5050) रखें, या वह प्रोग्राम बंद करें।")
         return 1
+    update_if_available(port_open(), force=force_update)
     if not port_open():
         start_server()
         for _ in range(60):  # up to 30 seconds
@@ -292,4 +352,6 @@ def create_shortcut():
 
 
 if __name__ == "__main__":
-    sys.exit(create_shortcut() if "--create-shortcut" in sys.argv else launch())
+    if "--create-shortcut" in sys.argv:
+        sys.exit(create_shortcut())
+    sys.exit(launch(force_update="--update" in sys.argv))

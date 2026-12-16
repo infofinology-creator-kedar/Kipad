@@ -49,6 +49,17 @@ python serve.py
 
 अलग खिड़की की जगह सामान्य ब्राउज़र टैब चाहिए तो `DM_APP_WINDOW=0` सेट करें।
 
+### अपने-आप अपडेट
+
+ऑफिस वाला कंप्यूटर इस GitHub branch (`claude/zen-davinci-53014u`) से नया कोड अपने-आप ले लेता है:
+
+* शॉर्टकट पर डबल-क्लिक करते ही ऐप GitHub पर नया version देखता है। सर्वर बंद हो तो अपडेट तुरंत लग जाता है। सर्वर चल रहा हो तो पूछता है: "नया अपडेट आया है, अभी लगाएँ?"
+* तुरंत अपडेट चाहिए तो `update-dm-section.bat` पर डबल-क्लिक करें।
+* अपडेट सिर्फ़ कोड बदलता है। `instance\` (डेटाबेस और संलग्न फ़ाइलें) और `.venv\` को कभी नहीं छूता। हर अपडेट `update-log.txt` में लिखा जाता है।
+* इंटरनेट न हो तो ऐप पुराने version से ही चलता रहता है।
+* बंद करना हो तो `DM_AUTO_UPDATE=0` सेट करें। किसी दूसरी branch या repo के लिए `DM_UPDATE_BRANCH` / `DM_UPDATE_REPO`।
+* ध्यान रखें: जो भी इस GitHub repo में बदलाव push कर सकता है, उसका कोड ऑफिस कंप्यूटर पर चलेगा। GitHub खाते पर मज़बूत पासवर्ड और two-factor login रखें।
+
 ### iPad / दूसरे कंप्यूटर से खोलना
 
 1. सर्वर कंप्यूटर का IP पता देखें: Windows में `ipconfig` (IPv4 Address), Linux में `hostname -I`। जैसे `192.168.1.20`।
@@ -119,7 +130,9 @@ dmsection/
   templates/      index.html (app), login/setup/users/password pages
   static/         css/app.css, js/app.js, icons
 serve.py          production server (waitress)
-launcher.py       desktop shortcut target: starts the server if needed, opens the app window
+launcher.py       desktop shortcut target: updates from GitHub, starts the server if needed, opens the app window
+updater.py        self-update: downloads the newest commit of the branch, never touches instance/ or .venv/
+update-dm-section.bat               update now and open the app
 create-desktop-shortcut.bat / .sh   one-time setup + desktop shortcut
 start-dm-section.bat                same as the shortcut, with a console for error messages
 tests/            pytest

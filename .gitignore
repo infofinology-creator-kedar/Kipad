@@ -6,3 +6,5 @@ instance/
 *.sqlite3
 .env
 shortcut-log.txt
+.dm-version
+update-log.txt

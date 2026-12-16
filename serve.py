@@ -1,4 +1,5 @@
 """Production server for the office network: python serve.py  (uses waitress, works on Windows too)."""
+import atexit
 import os
 
 from waitress import serve
@@ -17,4 +18,10 @@ if __name__ == "__main__":
     print(f"DM Section Management is running: http://localhost:{port}")
     print(f"From office WiFi use this computer's IP address, e.g. http://192.168.1.20:{port}")
     print("Close this window (or press Ctrl+C) to stop the app.")
-    serve(create_app(), host=host, port=port, threads=8)
+    app = create_app()
+    # The desktop launcher reads this to stop the server before applying an update.
+    pid_path = os.path.join(app.instance_path, "server.pid")
+    with open(pid_path, "w") as f:
+        f.write(str(os.getpid()))
+    atexit.register(lambda: os.path.exists(pid_path) and os.remove(pid_path))
+    serve(app, host=host, port=port, threads=8)
