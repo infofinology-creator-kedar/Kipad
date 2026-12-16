@@ -130,24 +130,107 @@ def icon_path(ext):
     return os.path.join(ROOT, "dmsection", "static", "icon." + ext)
 
 
+def log(message):
+    """Print a step, and keep it in shortcut-log.txt so it can be sent for help."""
+    print(message)
+    try:
+        with open(os.path.join(ROOT, "shortcut-log.txt"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + message + "\n")
+    except OSError:
+        pass
+
+
+def windows_desktop():
+    """The real Desktop folder, including one moved into OneDrive."""
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        # CSIDL_DESKTOPDIRECTORY = 0x10; follows OneDrive / group-policy redirection.
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0 and os.path.isdir(buf.value):
+            return buf.value
+    except Exception as e:
+        log(f"  SHGetFolderPathW failed: {e}")
+    home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+    for d in (os.path.join(home, "OneDrive", "Desktop"), os.path.join(home, "Desktop")):
+        if os.path.isdir(d):
+            return d
+    d = os.path.join(home, "Desktop")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def is_ascii(path):
+    return all(ord(c) < 128 for c in path)
+
+
+def ascii_work_dir():
+    """WScript.Shell cannot save a .lnk whose path has characters outside the ANSI code page
+    (e.g. Devanagari), so the shortcut is made in a plain-ASCII folder and then moved by Python."""
+    for d in (ROOT, os.environ.get("PUBLIC"), r"C:\Users\Public", os.environ.get("TEMP")):
+        if d and is_ascii(d) and os.path.isdir(d) and os.access(d, os.W_OK):
+            return d
+    return None
+
+
+def powershell_exe():
+    p = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+    return p if os.path.exists(p) else "powershell"
+
+
+def make_lnk(lnk_path, target, arguments, workdir, icon):
+    ps = (
+        "$ErrorActionPreference='Stop';"
+        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($env:DM_L);"
+        "$s.TargetPath=$env:DM_T;$s.Arguments=$env:DM_A;$s.WorkingDirectory=$env:DM_W;"
+        "$s.IconLocation=$env:DM_I;$s.Description='DFO Office DM Section Management';$s.Save()"
+    )
+    env = dict(os.environ, DM_L=lnk_path, DM_T=target, DM_A=arguments, DM_W=workdir, DM_I=icon)
+    out = subprocess.run([powershell_exe(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                         env=env, capture_output=True, text=True, errors="replace", timeout=90)
+    # PowerShell can exit 0 even when Save() failed, so check that the file really exists.
+    if out.returncode != 0 or not os.path.exists(lnk_path):
+        raise RuntimeError((out.stderr or out.stdout or "PowerShell did not create the shortcut").strip()[:600])
+
+
 def create_windows_shortcut():
     pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
     target = pythonw if os.path.exists(pythonw) else sys.executable
-    ps = (
-        "$d=[Environment]::GetFolderPath('Desktop');"
-        "$p=Join-Path $d ($env:DM_N + '.lnk');"
-        "$s=(New-Object -ComObject WScript.Shell).CreateShortcut($p);"
-        "$s.TargetPath=$env:DM_T;$s.Arguments=$env:DM_A;$s.WorkingDirectory=$env:DM_W;"
-        "$s.IconLocation=$env:DM_I;$s.Description='DFO Office DM Section Management';$s.Save();"
-        "Write-Output $p"
-    )
-    env = dict(os.environ, DM_N=SHORTCUT_NAME, DM_T=target, DM_A=f'"{os.path.join(ROOT, "launcher.py")}"',
-               DM_W=ROOT, DM_I=icon_path("ico") + ",0")
-    out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                         env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if out.returncode != 0:
-        raise RuntimeError(out.stderr.strip() or "PowerShell error")
-    return out.stdout.strip()
+    launcher = os.path.join(ROOT, "launcher.py")
+    desktop = windows_desktop()
+    log(f"Desktop folder: {desktop}")
+    log(f"App folder: {ROOT}")
+    if not is_ascii(ROOT):
+        log("  Note: the app folder name has non-English letters; C:\\DM-Section works most reliably.")
+
+    final = os.path.join(desktop, SHORTCUT_NAME + ".lnk")
+    plain = os.path.join(desktop, "DM Section.lnk")
+    work = ascii_work_dir()
+    try:
+        if work is None:
+            raise RuntimeError("no plain-ASCII folder to build the shortcut in")
+        tmp = os.path.join(work, "dm-section-shortcut.lnk")
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        make_lnk(tmp, target, f'"{launcher}"', ROOT, icon_path("ico") + ",0")
+        for old in (final, plain):
+            if os.path.exists(old):
+                os.remove(old)
+        try:
+            shutil.move(tmp, final)
+            return final
+        except OSError:
+            shutil.move(tmp, plain)
+            return plain
+    except Exception as e:
+        log(f"  .lnk shortcut failed: {e}")
+
+    # Fallback without PowerShell/COM (blocked on some government PCs): a small .cmd file.
+    path = os.path.join(desktop, "DM Section.cmd")
+    with open(path, "w", encoding="utf-8", newline="\r\n") as f:
+        f.write("@echo off\nchcp 65001 >nul\n")
+        f.write(f'start "" "{target}" "{launcher}"\n')
+    log("  Made a .cmd shortcut instead (works the same, plain icon).")
+    return path
 
 
 def desktop_dir():
@@ -188,6 +271,7 @@ def create_linux_shortcut():
 
 
 def create_shortcut():
+    log("--- Creating desktop shortcut ---")
     try:
         if IS_WIN:
             path = create_windows_shortcut()
@@ -196,9 +280,13 @@ def create_shortcut():
         else:
             path = create_linux_shortcut()
     except Exception as e:
-        notify(f"शॉर्टकट नहीं बन पाया: {e}")
+        log(f"FAILED: {e}")
+        print("Shortcut nahi ban paya. Folder mein bani shortcut-log.txt file bhejein.")
         return 1
-    print(f"Desktop shortcut ready: {path}")
+    if not os.path.exists(path):
+        log(f"FAILED: {path} was not created")
+        return 1
+    log(f"Desktop shortcut ready: {path}")
     print("Ab desktop par use double-click karein.")
     return 0
 
