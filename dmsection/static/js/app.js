@@ -126,27 +126,28 @@ const aiErr=e=>(e&&e.message)||"AI से जवाब नहीं मिला
 /* ---------- routing ---------- */
 /* ---------- sections (शाखाएँ) ---------- */
 const SECS=[
- {id:"tech",hi:"तकनीकी शाखा",en:"Technical Section",work:"वन स्वीकृति (FC) प्रकरण, मौका निरीक्षण, नस्ती और तकनीकी प्रतिवेदन।",regs:["fc","insp","file"],alias:["तकनीकी","तक.अधि","technical"]},
- {id:"exp",hi:"व्यय शाखा",en:"Expenditure Section",work:"देयक (बिल), भुगतान और बजट मद-वार व्यय।",regs:["bill"],alias:["व्यय","लेखा","expenditure"]},
- {id:"estab",hi:"स्थापना शाखा",en:"Establishment Section",work:"वेतनवृद्धि, पदोन्नति, स्थानांतरण, पेंशन, विभागीय जाँच और अवकाश।",regs:["estab","leave"],alias:["स्थापना","establishment"]},
- {id:"hc",hi:"मुख्य लिपिक",en:"Head Clerk",work:"आवक-जावक, नस्ती की आवाजाही, बैठकें और सभी शाखाओं की निगरानी।",regs:["inward","register","file","meet"],alias:["मुख्य लिपिक","प्रधान लिपिक","head clerk"]},
- {id:"campa",hi:"कैम्पा शाखा",en:"CAMPA Section",work:"APO के कार्य, क्षतिपूर्ति वृक्षारोपण, NPV/CAT कार्य, स्वीकृत राशि और व्यय।",regs:["campa","fc"],alias:["कैम्पा","campa"]},
- {id:"rev",hi:"राजस्व शाखा",en:"Revenue Section",work:"वन अपराध प्रकरण (POR), जप्ती, राजीनामा राशि और न्यायालयीन प्रकरण।",regs:["por","court"],alias:["राजस्व","revenue"]},
- {id:"audit",hi:"अंकेक्षण शाखा",en:"Audit Section",work:"महालेखाकार, स्थानीय निधि और आंतरिक ऑडिट की कंडिकाएँ और उनके उत्तर।",regs:["audit"],alias:["अंकेक्षण","ऑडिट","audit"]},
- {id:"rti",hi:"सूचना का अधिकार शाखा",en:"RTI Section",work:"RTI आवेदन, 30 दिन की समय सीमा, प्रथम अपील और उत्तर।",regs:["rti"],alias:["सूचना का अधिकार","rti"]}];
+ {id:"tech",icon:"compass",hi:"तकनीकी शाखा",en:"Technical Section",work:"वन स्वीकृति (FC) प्रकरण, मौका निरीक्षण, नस्ती और तकनीकी प्रतिवेदन।",regs:["fc","insp","file"],alias:["तकनीकी","तक.अधि","technical"]},
+ {id:"exp",icon:"rupee",hi:"व्यय शाखा",en:"Expenditure Section",work:"देयक (बिल), भुगतान और बजट मद-वार व्यय।",regs:["bill"],alias:["व्यय","लेखा","expenditure"]},
+ {id:"estab",icon:"badge",hi:"स्थापना शाखा",en:"Establishment Section",work:"वेतनवृद्धि, पदोन्नति, स्थानांतरण, पेंशन, विभागीय जाँच और अवकाश।",regs:["estab","leave"],alias:["स्थापना","establishment"]},
+ {id:"hc",icon:"clip",hi:"मुख्य लिपिक",en:"Head Clerk",work:"आवक-जावक, नस्ती की आवाजाही, बैठकें और सभी शाखाओं की निगरानी।",regs:["inward","register","file","meet"],alias:["मुख्य लिपिक","प्रधान लिपिक","head clerk"]},
+ {id:"campa",icon:"sprout",hi:"कैम्पा शाखा",en:"CAMPA Section",work:"APO के कार्य, क्षतिपूर्ति वृक्षारोपण, NPV/CAT कार्य, स्वीकृत राशि और व्यय।",regs:["campa","fc"],alias:["कैम्पा","campa"]},
+ {id:"rev",icon:"shield",hi:"राजस्व शाखा",en:"Revenue Section",work:"वन अपराध प्रकरण (POR), जप्ती, राजीनामा राशि और न्यायालयीन प्रकरण।",regs:["por","court"],alias:["राजस्व","revenue"]},
+ {id:"audit",icon:"audit",hi:"अंकेक्षण शाखा",en:"Audit Section",work:"महालेखाकार, स्थानीय निधि और आंतरिक ऑडिट की कंडिकाएँ और उनके उत्तर।",regs:["audit"],alias:["अंकेक्षण","ऑडिट","audit"]},
+ {id:"rti",icon:"info",hi:"सूचना का अधिकार शाखा",en:"RTI Section",work:"RTI आवेदन, 30 दिन की समय सीमा, प्रथम अपील और उत्तर।",regs:["rti"],alias:["सूचना का अधिकार","rti"]}];
+const ico=(name,cls)=>'<svg class="'+(cls||"ic")+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
 const SEC_OPTS=[["","— शाखा चुनें —"],...SECS.map(s=>[s.id,s.hi])];
 const secName=id=>(SECS.find(s=>s.id===id)||{}).hi||"";
 function secOf(r){if(SECS.some(s=>s.id===r.sec))return r.sec;const t=((r.sec||"")+" "+(r.to||"")).toLowerCase();if(!t.trim())return"";const s=SECS.find(s=>s.alias.some(a=>t.includes(a.toLowerCase())));return s?s.id:""}
 const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 const fyStart=()=>{const d=new Date();return(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1)+"-04-01"};
 $("#t-sec").innerHTML=SEC_OPTS.map(o=>'<option value="'+o[0]+'">'+(o[0]?o[1]:"— कोई नहीं —")+'</option>').join("");
-$("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+s.hi+' <span class="n" id="n-s-'+s.id+'"></span></a>').join("");
+$("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+ico(s.icon)+'<span class="lbl">'+s.hi+'</span><span class="n" id="n-s-'+s.id+'"></span></a>').join("");
 
 const VIEWS=["update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav.side a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  const a=document.querySelector('nav.side a[data-v="'+v+'"]');$("#where").textContent=a?a.firstChild.textContent.trim():(typeof REG!=="undefined"&&REG[v]?REG[v].title:"");
+  const a=document.querySelector('nav.side a[data-v="'+v+'"]');$("#where").textContent=a?(a.querySelector(".lbl")||a).textContent.trim():(typeof REG!=="undefined"&&REG[v]?REG[v].title:"");
   closeMenu();window.scrollTo(0,0)}
 addEventListener("hashchange",route);
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
@@ -557,8 +558,8 @@ function secKey(id){const td=isoToday();
    case"rti":return[pendOf("rti").length,"लंबित RTI"];}}
 function buildSecViews(){
   $("#secviews").outerHTML=SECS.map(s=>'<section class="view" id="v-s-'+s.id+'" hidden>'+
-    '<div class="head"><div><div class="label">'+esc(s.en)+'</div><h1>'+esc(s.hi)+'</h1><p class="sub">'+esc(s.work)+'</p></div><div class="actions"><button class="primary" data-secin="'+s.id+'">आवक दर्ज करें</button><button data-sectask="'+s.id+'">पत्र लिखें</button></div></div>'+
-    '<div class="grid stats"><div class="panel stat"><b id="sx-'+s.id+'-inw">0</b><span>लंबित आवक</span></div><div class="panel stat alert" id="sx-'+s.id+'-latec"><b id="sx-'+s.id+'-late">0</b><span>7 दिन से ज़्यादा</span></div><div class="panel stat"><b id="sx-'+s.id+'-t">0</b><span>लंबित कार्य</span></div><div class="panel stat"><b id="sx-'+s.id+'-k" style="font-size:1.5rem">0</b><span id="sx-'+s.id+'-kl"></span></div></div>'+
+    '<div class="head"><div class="sechead"><span class="chip big c-'+s.id+'">'+ico(s.icon)+'</span><div><div class="label">'+esc(s.en)+'</div><h1>'+esc(s.hi)+'</h1><p class="sub">'+esc(s.work)+'</p></div></div><div class="actions"><button class="primary" data-secin="'+s.id+'">आवक दर्ज करें</button><button data-sectask="'+s.id+'">पत्र लिखें</button></div></div>'+
+    '<div class="grid stats"><div class="panel stat"><span class="chip c-blue">'+ico("inbox")+'</span><b id="sx-'+s.id+'-inw">0</b><span>लंबित आवक</span></div><div class="panel stat alert" id="sx-'+s.id+'-latec"><span class="chip c-red">'+ico("clock")+'</span><b id="sx-'+s.id+'-late">0</b><span>7 दिन से ज़्यादा</span></div><div class="panel stat"><span class="chip c-green">'+ico("check")+'</span><b id="sx-'+s.id+'-t">0</b><span>लंबित कार्य</span></div><div class="panel stat"><span class="chip c-'+s.id+'">'+ico(s.icon)+'</span><b id="sx-'+s.id+'-k" style="font-size:1.5rem">0</b><span id="sx-'+s.id+'-kl"></span></div></div>'+
     (s.id==="hc"?'<div class="panel" style="margin-top:16px"><div class="label">सभी शाखाओं की स्थिति</div><div class="tablewrap"><table class="reg" style="min-width:520px"><thead><tr><th>शाखा</th><th>लंबित आवक</th><th>7+ दिन</th><th>लंबित कार्य</th><th>समय पार कार्य</th></tr></thead><tbody id="sx-hc-all"></tbody></table></div></div>':"")+
     '<div class="grid three" style="margin-top:16px">'+
      '<div class="panel"><div class="label">शाखा के लंबित आवक पत्र</div><ul class="mini" id="sx-'+s.id+'-inwl"></ul></div>'+
@@ -585,7 +586,7 @@ function renderSecs(){const td=isoToday();const loading='<li class="empty">ल�
   $("#sx-hc-all").innerHTML=SECS.map(s=>{const d=secData(s.id);return'<tr><td><a href="#s-'+s.id+'">'+esc(s.hi)+'</a></td><td>'+d.inw.length+'</td><td'+(d.late.length?' style="color:var(--bad);font-weight:700"':"")+'>'+d.late.length+'</td><td>'+d.T.length+'</td><td'+(d.tOver.length?' style="color:var(--bad);font-weight:700"':"")+'>'+d.tOver.length+'</td></tr>'}).join("")+
     (()=>{const u=of("inward").filter(r=>r.status!=="done"&&!secOf(r)).length;return u?'<tr><td class="meta">बिना शाखा के आवक</td><td>'+u+'</td><td colspan="3" class="meta">आवक रजिस्टर में ✎ से शाखा चुनें</td></tr>':""})();
   $("#d-secs").innerHTML=SECS.map(s=>{const d=secData(s.id);const k=secKey(s.id);
-    return'<a class="seccard" href="#s-'+s.id+'"><span class="en">'+esc(s.en)+'</span><b>'+esc(s.hi)+'</b><span class="nums"><span class="pill'+(d.late.length?" high":"")+'">आवक '+d.inw.length+(d.late.length?" · "+d.late.length+" देर":"")+'</span><span class="pill'+(d.tOver.length?" high":"")+'">कार्य '+d.T.length+'</span></span><span class="meta">'+esc(k[1])+': '+esc(String(k[0]))+'</span></a>'}).join("");
+    return'<a class="seccard" href="#s-'+s.id+'"><span class="sc-top"><span class="chip c-'+s.id+'">'+ico(s.icon)+'</span><span class="en">'+esc(s.en)+'</span></span><b>'+esc(s.hi)+'</b><span class="nums"><span class="pill'+(d.late.length?" high":"")+'">आवक '+d.inw.length+(d.late.length?" · "+d.late.length+" देर":"")+'</span><span class="pill'+(d.tOver.length?" high":"")+'">कार्य '+d.T.length+'</span></span><span class="meta">'+esc(k[1])+': '+esc(String(k[0]))+'</span></a>'}).join("");
   SECS.forEach(s=>{const d=secData(s.id);const el=$("#n-s-"+s.id);if(el)el.textContent=(d.late.length+d.tOver.length)||""});
 }
 buildSecViews();

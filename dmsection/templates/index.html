@@ -6,16 +6,17 @@
 <title>DM Section – {{ office_name }}</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DM Section">
-<meta name="theme-color" content="#1F5D46">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Kalam:wght@400;700&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
 </head>
 <body data-office="{{ office_name }}" data-build="{{ app_version }}">
+{% from "_icons.html" import icon, forest %}{% include "_icons.html" %}
 <header class="bar"><div class="in">
-  <button id="menubtn" aria-controls="side" aria-expanded="false">☰ मेनू</button>
+  <button id="menubtn" aria-controls="side" aria-expanded="false">{{ icon("menu") }}<span>मेनू</span></button>
   <div class="brand">
     <svg viewBox="0 0 64 64" role="img" aria-label="वन कार्यालय का चिह्न">
       <circle cx="32" cy="32" r="31" fill="var(--accent-fg)"/>
@@ -28,7 +29,7 @@
   </div>
   <div class="where" id="where"></div>
   <details class="usermenu">
-    <summary aria-label="खाता">👤 <span>{{ g.user["name"] }}</span></summary>
+    <summary aria-label="खाता"><span class="avatar">{{ g.user["name"][:1] }}</span><span class="uname">{{ g.user["name"] }}</span></summary>
     <div class="um-pop">
       <div class="meta">{{ g.user["username"] }}{% if g.user["is_admin"] %} · व्यवस्थापक{% endif %}</div>
       <a href="#update">ऐप अपडेट</a>
@@ -42,31 +43,31 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="मुख्य मेनू">
   <div class="grp">मुख्य</div>
-  <a href="#home" data-v="home">डैशबोर्ड <span class="n" id="n-home"></span></a>
-  <a href="#tasks" data-v="tasks">कार्य सूची <span class="n" id="n-tasks"></span></a>
+  <a href="#home" data-v="home">{{ icon("home") }}<span class="lbl">डैशबोर्ड</span><span class="n" id="n-home"></span></a>
+  <a href="#tasks" data-v="tasks">{{ icon("check") }}<span class="lbl">कार्य सूची</span><span class="n" id="n-tasks"></span></a>
   <div class="grp">शाखाएँ</div>
   <div id="secnav"></div>
   <div class="grp">लेखन</div>
-  <a href="#letter" data-v="letter">पत्र / आदेश / ज्ञापन</a>
-  <a href="#note" data-v="note">नोटशीट</a>
-  <a href="#tools" data-v="tools">AI और भाषा उपकरण</a>
+  <a href="#letter" data-v="letter">{{ icon("mail") }}<span class="lbl">पत्र / आदेश / ज्ञापन</span></a>
+  <a href="#note" data-v="note">{{ icon("note") }}<span class="lbl">नोटशीट</span></a>
+  <a href="#tools" data-v="tools">{{ icon("spark") }}<span class="lbl">AI और भाषा उपकरण</span></a>
   <div class="grp">रजिस्टर</div>
-  <a href="#inward" data-v="inward">आवक रजिस्टर <span class="n" id="n-inward"></span></a>
-  <a href="#register" data-v="register">जावक रजिस्टर <span class="n" id="n-register"></span></a>
-  <a href="#file" data-v="file">नस्ती रजिस्टर <span class="n" id="n-file"></span></a>
-  <a href="#rti" data-v="rti">RTI आवेदन <span class="n" id="n-rti"></span></a>
-  <a href="#court" data-v="court">कोर्ट केस / वि.स. प्रश्न <span class="n" id="n-court"></span></a>
+  <a href="#inward" data-v="inward">{{ icon("inbox") }}<span class="lbl">आवक रजिस्टर</span><span class="n" id="n-inward"></span></a>
+  <a href="#register" data-v="register">{{ icon("send") }}<span class="lbl">जावक रजिस्टर</span><span class="n" id="n-register"></span></a>
+  <a href="#file" data-v="file">{{ icon("folder") }}<span class="lbl">नस्ती रजिस्टर</span><span class="n" id="n-file"></span></a>
+  <a href="#rti" data-v="rti">{{ icon("info") }}<span class="lbl">RTI आवेदन</span><span class="n" id="n-rti"></span></a>
+  <a href="#court" data-v="court">{{ icon("scale") }}<span class="lbl">कोर्ट केस / वि.स. प्रश्न</span><span class="n" id="n-court"></span></a>
   <div class="grp">वन कार्य</div>
-  <a href="#fc" data-v="fc">FC प्रकरण <span class="n" id="n-fc"></span></a>
-  <a href="#insp" data-v="insp">मौका निरीक्षण</a>
+  <a href="#fc" data-v="fc">{{ icon("tree") }}<span class="lbl">FC प्रकरण</span><span class="n" id="n-fc"></span></a>
+  <a href="#insp" data-v="insp">{{ icon("pin") }}<span class="lbl">मौका निरीक्षण</span></a>
   <div class="grp">प्रशासन</div>
-  <a href="#leave" data-v="leave">अवकाश रजिस्टर</a>
-  <a href="#meet" data-v="meet">बैठक और कार्यवृत्त</a>
-  <a href="#contacts" data-v="contacts">फ़ोन / पता डायरी</a>
+  <a href="#leave" data-v="leave">{{ icon("cal") }}<span class="lbl">अवकाश रजिस्टर</span></a>
+  <a href="#meet" data-v="meet">{{ icon("users") }}<span class="lbl">बैठक और कार्यवृत्त</span></a>
+  <a href="#contacts" data-v="contacts">{{ icon("book") }}<span class="lbl">फ़ोन / पता डायरी</span></a>
   <div class="grp">अन्य</div>
-  <a href="#google" data-v="google">कैलेंडर और बैकअप</a>
-  <a href="#update" data-v="update">ऐप अपडेट <span class="n" id="n-update"></span></a>
-  <a href="#guide" data-v="guide">iPad गाइड</a>
+  <a href="#google" data-v="google">{{ icon("cal") }}<span class="lbl">कैलेंडर और बैकअप</span></a>
+  <a href="#update" data-v="update">{{ icon("refresh") }}<span class="lbl">ऐप अपडेट</span><span class="n" id="n-update"></span></a>
+  <a href="#guide" data-v="guide">{{ icon("tablet") }}<span class="lbl">iPad गाइड</span></a>
 </nav>
 
 <main>
@@ -76,22 +77,31 @@
     <a class="btn sm" href="#update" id="upd-banner-go">देखें और अपडेट करें</a>
   </div>
   <section class="view" id="v-home">
-    <div class="head">
-      <div><h1 id="greet">नमस्ते</h1><p class="sub" id="today"></p></div>
-      <div class="actions"><button class="primary" data-go="letter">नया पत्र</button><button data-go="inward">आवक दर्ज करें</button><button data-go="tasks">कार्य जोड़ें</button></div>
+    <div class="hero">
+      <div class="hero-text">
+        <p class="hero-kicker">{{ office_name }}</p>
+        <h1 id="greet">नमस्ते</h1>
+        <p class="hero-date" id="today"></p>
+        <div class="actions">
+          <button class="primary" data-go="letter">{{ icon("plus") }}नया पत्र</button>
+          <button data-go="inward">{{ icon("inbox") }}आवक दर्ज करें</button>
+          <button data-go="tasks">{{ icon("check") }}कार्य जोड़ें</button>
+        </div>
+      </div>
+      {{ forest("hero-art") }}
     </div>
     <div class="grid stats">
-      <a class="panel stat alert" href="#home" id="st-over"><b id="s-over">0</b><span>तारीख निकल गई</span></a>
-      <a class="panel stat" href="#tasks"><b id="s-open">0</b><span>लंबित कार्य</span></a>
-      <a class="panel stat" href="#inward"><b id="s-in">0</b><span>लंबित आवक पत्र</span></a>
-      <a class="panel stat" href="#rti"><b id="s-rti">0</b><span>लंबित RTI</span></a>
+      <a class="panel stat alert" href="#home" id="st-over"><span class="chip c-red">{{ icon("alert") }}</span><b id="s-over">0</b><span>तारीख निकल गई</span></a>
+      <a class="panel stat" href="#tasks"><span class="chip c-green">{{ icon("check") }}</span><b id="s-open">0</b><span>लंबित कार्य</span></a>
+      <a class="panel stat" href="#inward"><span class="chip c-blue">{{ icon("inbox") }}</span><b id="s-in">0</b><span>लंबित आवक पत्र</span></a>
+      <a class="panel stat" href="#rti"><span class="chip c-amber">{{ icon("info") }}</span><b id="s-rti">0</b><span>लंबित RTI</span></a>
     </div>
     <div class="grid three" style="margin-top:16px">
-      <div class="panel"><div class="label">आने वाली तारीखें (14 दिन)</div><ul class="mini" id="d-upcoming"></ul></div>
-      <div class="panel"><div class="label">ध्यान दें</div><ul class="mini" id="d-attn"></ul></div>
-      <div class="panel"><div class="label">हाल के जावक पत्र</div><ul class="mini" id="d-letters"></ul><p class="sub" id="d-next" style="margin-top:10px"></p></div>
+      <div class="panel"><div class="label">{{ icon("clock") }}आने वाली तारीखें (14 दिन)</div><ul class="mini" id="d-upcoming"></ul></div>
+      <div class="panel"><div class="label">{{ icon("alert") }}ध्यान दें</div><ul class="mini" id="d-attn"></ul></div>
+      <div class="panel"><div class="label">{{ icon("send") }}हाल के जावक पत्र</div><ul class="mini" id="d-letters"></ul><p class="sub" id="d-next" style="margin-top:10px"></p></div>
     </div>
-    <div class="panel" style="margin-top:16px"><div class="label">शाखा-वार स्थिति</div><div class="secgrid" id="d-secs"></div></div>
+    <div class="panel" style="margin-top:16px"><div class="label">{{ icon("grid") }}शाखा-वार स्थिति</div><div class="secgrid" id="d-secs"></div></div>
     <p class="status" id="store-status" style="margin-top:14px"></p>
   </section>
 
