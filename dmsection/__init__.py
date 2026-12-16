@@ -66,6 +66,7 @@ def create_app(test_config=None):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
+        resp.headers["X-DM-Section"] = "1"  # lets the desktop launcher recognise this app on the port
         return resp
 
     return app

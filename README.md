@@ -35,6 +35,20 @@ python serve.py
 
 अब इसी कंप्यूटर पर `http://localhost:5000` खोलें। पहली बार **सेटअप** पेज आएगा, वहाँ व्यवस्थापक (admin) का खाता बनाएँ।
 
+### डेस्कटॉप शॉर्टकट (डबल-क्लिक से खोलें)
+
+**Windows:** फ़ोल्डर में `create-desktop-shortcut.bat` पर एक बार डबल-क्लिक करें। पहली बार ये ज़रूरी पैकेज install करता है (1–2 मिनट, इंटरनेट चाहिए), फिर डेस्कटॉप पर **DM Section (रायगढ़ वनमण्डल)** नाम का शॉर्टकट बना देता है।
+
+उसके बाद रोज़ बस उस शॉर्टकट पर डबल-क्लिक करें:
+* सर्वर पहले से नहीं चल रहा तो अपने-आप चालू होगा (टास्कबार में छोटी की हुई "DM Section Server" खिड़की)।
+* ऐप Edge या Chrome की अलग खिड़की में खुलेगा, बिना टैब और पता-पट्टी के। दोबारा डबल-क्लिक करने पर दूसरा सर्वर नहीं बनता।
+* ऐप बंद करना हो तो टास्कबार से "DM Section Server" खिड़की बंद करें। ऐप वाली खिड़की बंद करने से सर्वर चलता रहता है, ताकि iPad और बाकी साथी काम करते रहें।
+* कुछ गड़बड़ हो तो `start-dm-section.bat` चलाएँ, वह गलती का संदेश दिखाता है।
+
+**Mac / Linux:** `./create-desktop-shortcut.sh` एक बार चलाएँ। Mac पर डेस्कटॉप पर `.command` फ़ाइल बनती है, Linux पर `.desktop` launcher। Mac पर पोर्ट 5000 अक्सर AirPlay घेरता है, तब `DM_PORT=5050` रखें।
+
+अलग खिड़की की जगह सामान्य ब्राउज़र टैब चाहिए तो `DM_APP_WINDOW=0` सेट करें।
+
 ### iPad / दूसरे कंप्यूटर से खोलना
 
 1. सर्वर कंप्यूटर का IP पता देखें: Windows में `ipconfig` (IPv4 Address), Linux में `hostname -I`। जैसे `192.168.1.20`।
@@ -105,6 +119,9 @@ dmsection/
   templates/      index.html (app), login/setup/users/password pages
   static/         css/app.css, js/app.js, icons
 serve.py          production server (waitress)
+launcher.py       desktop shortcut target: starts the server if needed, opens the app window
+create-desktop-shortcut.bat / .sh   one-time setup + desktop shortcut
+start-dm-section.bat                same as the shortcut, with a console for error messages
 tests/            pytest
 ```
 
