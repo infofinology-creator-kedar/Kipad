@@ -218,7 +218,7 @@ function overlapHa(a, b) { // approximate overlap of two polygon sets by grid sa
 }
 
 /* ------------------------------------------------------------------ state + saving */
-let view = { id: "", tab: "summary", q: "", stage: "", cat: "", portal: lastPortal() };
+let view = { id: "", tab: "pv", q: "", stage: "", cat: "", portal: lastPortal() };
 let maps = []; let pendingRender = false;
 function killMaps() { maps.forEach(m => { try { m.stop(); m.off(); m.remove(); } catch (e) { /* already gone */ } }); maps = []; }
 const root = () => $("#fca-root");
@@ -229,7 +229,7 @@ function newProject() {
   const p = { id: uid(), kind: "fcp", portal: view.portal, name: "", propNo: "", fileNo: "", swNo: "", moefNo: "", recvDate: "", agency: "", cat: "mining", district: "रायगढ़", range: "", villages: "", compartments: "",
     areaForest: "", areaNonForest: "", landType: "rf", stage: "draft", s1No: "", s1Date: "", s2No: "", s2Date: "", nextReport: "", treesCount: "", notes: "",
     conditions: [], fin: [], timeline: [{ id: uid(), date: isoToday(), stage: "draft", note: "प्रकरण दर्ज किया गया" }], layers: [], docs: [], createdAt: Date.now() };
-  save(p, "नया " + PORTAL[view.portal][1] + " बना: विवरण भरें"); location.hash = "fca/" + p.id; view.tab = "summary";
+  save(p, "नया " + PORTAL[view.portal][1] + " बना: विवरण भरें"); location.hash = "fca/" + p.id; view.tab = "pv";
 }
 
 /* ------------------------------------------------------------------ list view */
@@ -267,10 +267,11 @@ function renderList() {
   h += '<div class="panel"><div class="regtools"><div class="filters"><select id="fca-fstage" aria-label="चरण">' + opts(STAGES.map(s => [s[0], s[2]]), view.stage, "सभी चरण") + '</select><select id="fca-fcat" aria-label="श्रेणी">' + opts(CATS, view.cat, "सभी श्रेणी") + '</select></div><input id="fca-q" placeholder="नाम, प्रस्ताव क्र., एजेंसी, गाँव से खोजें" value="' + esc(view.q) + '"></div>';
   if (!P.length) h += '<div class="empty"><b>अभी कोई ' + esc(PT[1]) + ' नहीं</b>“नया ' + esc(PT[1]) + '” दबाकर पहला प्रकरण दर्ज करें, फिर उसके KML नक्शे जोड़ें।</div>';
   else if (!L.length) h += '<div class="empty"><b>इस फ़िल्टर में कोई प्रकरण नहीं</b>फ़िल्टर बदलें।</div>';
-  else h += '<div class="tablewrap"><table class="reg"><thead><tr><th>प्रकरण</th><th>उपयोगकर्ता एजेंसी</th><th>श्रेणी</th><th>वन भूमि</th><th>चरण</th><th>शर्तें</th><th>अगला प्रतिवेदन</th><th></th></tr></thead><tbody>' +
+  else h += '<div class="tablewrap"><table class="reg"><thead><tr><th>प्रकरण</th><th>उपयोगकर्ता एजेंसी</th><th>श्रेणी</th><th>वन भूमि</th><th>चरण</th><th>दस्तावेज़</th><th>शर्तें</th><th>अगला प्रतिवेदन</th><th></th></tr></thead><tbody>' +
     L.map(p => { const C = (p.conditions || []).filter(c => c.status !== "na"); const done = C.filter(c => c.status === "done").length; const over = C.filter(condOverdue).length;
-      return '<tr><td><a href="#fca/' + esc(p.id) + '"><b>' + esc(p.name || "(बिना नाम)") + '</b></a><span class="meta">' + esc(caseNo(p)) + ((p.layers || []).length ? " · " + ico("pin", "ic xs") + (p.layers || []).length + " नक्शे" : "") + '</span></td><td>' + esc(p.agency) + '</td><td>' + esc(label(CATS, p.cat)) +
+      return '<tr><td><a href="#fca/' + esc(p.id) + '"><b>' + esc(p.name || "(बिना नाम)") + '</b></a><span class="meta">' + esc(caseNo(p)) + (p.swNo ? " · " + esc(p.swNo) : "") + ((p.layers || []).length ? " · " + ico("pin", "ic xs") + (p.layers || []).length + " नक्शे" : "") + '</span></td><td>' + esc(p.agency) + '</td><td>' + esc(label(CATS, p.cat)) +
         '</td><td class="amt">' + ha(p.areaForest) + ' हे.</td><td><span class="pill stg stg-' + esc(p.stage) + '">' + esc((STAGE[p.stage] || ["", "", p.stage])[2]) + '</span></td><td>' +
+        (window.PV ? (n => '<div class="bar2" title="दस्तावेज़ चेकलिस्ट"><i style="width:' + (n / PV.CHECKLIST.length * 100) + '%"></i></div><span class="meta">' + n + '/' + PV.CHECKLIST.length + '</span>')(PV.score(p)) : "") + '</td><td>' +
         (C.length ? '<div class="bar2" title="' + done + '/' + C.length + '"><i style="width:' + (done / C.length * 100) + '%"></i></div><span class="meta">' + done + '/' + C.length + (over ? ' · <b style="color:var(--bad)">' + over + ' देर</b>' : "") + '</span>' : '<span class="meta">—</span>') +
         '</td><td>' + (p.nextReport && active(p) ? D.dueBadgeISO(p.nextReport) : '<span class="meta">—</span>') + '</td><td class="act"><a class="btn sm" href="#fca/' + esc(p.id) + '">खोलें</a></td></tr>'; }).join("") + '</tbody></table></div>';
   h += '</div>';
@@ -318,7 +319,7 @@ function svgPreview(entries) {
 }
 
 /* ------------------------------------------------------------------ project view */
-const TABS = [["summary", "सारांश", "note"], ["map", "नक्शा व KML", "pin"], ["cond", "शर्तें व पालन", "check"], ["fin", "राशि", "rupee"], ["time", "समयरेखा", "clock"], ["docs", "दस्तावेज़", "folder"]];
+const TABS = [["pv", "Parivesh विवरण", "grid"], ["summary", "सारांश", "note"], ["map", "नक्शा व KML", "pin"], ["cond", "शर्तें व पालन", "check"], ["fin", "राशि", "rupee"], ["time", "समयरेखा", "clock"], ["docs", "दस्तावेज़", "folder"]];
 function field(p, k, lab, type, extra) {
   const v = p[k] ?? ""; const id = "fp-" + k;
   if (type === "select") return '<label class="f">' + lab + '<select id="' + id + '" data-k="' + k + '">' + opts(extra, v) + '</select></label>';
@@ -344,7 +345,7 @@ function renderProject(p) {
   root().innerHTML = h;
   root().querySelectorAll(".ptabs button").forEach(b => b.onclick = () => { view.tab = b.dataset.tab; render(); });
   $("#fp-stage").onchange = e => { const v = e.target.value; upd(p.id, c => { c.stage = v; (c.timeline = c.timeline || []).push({ id: uid(), date: isoToday(), stage: v, note: "चरण बदला: " + STAGE[v][1] }); }, "चरण बदला, समयरेखा में दर्ज"); };
-  ({ summary: tabSummary, map: tabMap, cond: tabCond, fin: tabFin, time: tabTime, docs: tabDocs })[view.tab](p, $("#fp-body"));
+  ({ pv: (pp, bx) => window.PV ? PV.tab(pp, bx, upd) : tabSummary(pp, bx), summary: tabSummary, map: tabMap, cond: tabCond, fin: tabFin, time: tabTime, docs: tabDocs })[view.tab](p, $("#fp-body"));
 }
 function bindAutosave(p, box) { box.querySelectorAll("[data-k]").forEach(el => el.addEventListener("change", () => upd(p.id, c => { c[el.dataset.k] = el.value; }, "सहेजा गया"))); }
 

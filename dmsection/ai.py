@@ -203,3 +203,31 @@ def classify_document(filename, text="", file_bytes=None, media_type=None):
             out[k] = ""
     out["amount"] = re.sub(r"[^0-9.]", "", out["amount"])
     return out
+
+
+PROPOSAL_FIELD_HELP = (
+    "propNo (PARIVESH proposal no. like FP/CG/MIN/123456/2024), swNo (Single Window no. like SW/123456/2024), moefNo, "
+    "propName, category, shape (Linear / Non-linear), areaApplied, areaForest, areaNonForest, areaTotal (hectares, digits "
+    "only), legalStatus, trees (number), agency (user agency name), agencyType, agencyAddress, applicant, designation, "
+    "mobile, email, state, district, division, range, tehsil, villages, compartments, protectedArea, caArea (ha), caType, "
+    "npv (rupees, digits), projectCost (rupees, digits), employment, submitDate, status, s1Date, s2Date (dates YYYY-MM-DD)"
+)
+
+
+def read_proposal(filename, keys, text="", file_bytes=None, media_type=None):
+    """Read a forest-clearance proposal (PARIVESH CAF / Form-A, Part-II, approval letter) into field values."""
+    instr = (
+        f"File name: {filename}\nThis is a document of a forest clearance (Forest Conservation Act) proposal from the "
+        "PARIVESH portal. Reply with only a JSON object whose keys are among: " + PROPOSAL_FIELD_HELP + ". "
+        "Include only the keys whose value the document states; copy values exactly, never guess."
+    )
+    content = []
+    if file_bytes is not None and media_type:
+        data = base64.standard_b64encode(file_bytes).decode("ascii")
+        kind = "document" if media_type == "application/pdf" else "image"
+        content.append({"type": kind, "source": {"type": "base64", "media_type": media_type, "data": data}})
+    if text:
+        instr += "\n\nText taken from the file (may be partial):\n" + text[:30000]
+    content.append({"type": "text", "text": instr})
+    found = _json(_ask(content, max_tokens=8000))
+    return {k: v for k, v in found.items() if k in keys and isinstance(v, (str, int, float)) and str(v).strip()}

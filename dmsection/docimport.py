@@ -353,6 +353,24 @@ def case_fields(folder, files):
     name = re.sub(r"FP[/_\-][A-Z]{2}[/_\-][A-Z]{2,10}[/_\-]\d{3,9}[/_\-]\d{4}", "", folder, flags=re.I)
     name = re.sub(r"\bSW[/_\-]\d{3,9}[/_\-]\d{4}\b", "", name, flags=re.I)
     out["name"] = re.sub(r"^[\s_\-.,()0-9]+|[\s_\-.,(]+$", "", re.sub(r"[_]+", " ", name)).strip() or out["agency"] or folder
+    # The PARIVESH reader knows the proposal form's labels: its values win where it found them.
+    from . import parivesh
+    pv = parivesh.extract(files)
+    F = pv["fields"]
+    for key in ("propNo", "swNo", "moefNo", "agency", "areaForest", "villages", "range"):
+        if key in F:
+            out[key] = F[key]["v"]
+    if "propName" in F:
+        out["name"] = F["propName"]["v"]
+    if "category" in F:
+        c = F["category"]["v"].lower()
+        hit = max(CAT_WORDS, key=lambda k: sum(w in c for w in CAT_WORDS[k]))
+        if any(w in c for w in CAT_WORDS[hit]):
+            out["cat"] = hit
+    st, why = parivesh.stage_from(files, pv["dcats"])
+    if st != "draft" or out["stage"] == "draft":
+        out["stage"], out["stageWhy"] = st, why
+    out["pv"] = pv
     return out
 
 
@@ -376,7 +394,7 @@ def describe(path, root):
     text, problem = extract_text(path)
     info["hash"] = _sha1(path)
     info["kruti"] = bool(text) and sum(text.count(k) for k in KRUTI_MARKS) >= 2
-    info["scanned"] = info["ext"] == ".pdf" and len(text) < 40 and not problem
+    info["scanned"] = info["ext"] == ".pdf" and len(text.strip()) < 15 and not problem
     info["noText"] = not text and info["ext"] in NO_TEXT_EXT
     info["problem"] = problem
     info["text"] = text

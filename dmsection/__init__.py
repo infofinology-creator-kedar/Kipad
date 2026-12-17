@@ -58,13 +58,14 @@ def create_app(test_config=None):
         app.config["SECRET_KEY"] = _secret_key(instance)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
-    from . import api, auth, db, docimport, selfupdate
+    from . import api, auth, db, docimport, parivesh, selfupdate
 
     db.init_app(app)
     app.register_blueprint(auth.bp)
     app.register_blueprint(api.bp)
     app.register_blueprint(selfupdate.bp)
     app.register_blueprint(docimport.bp)
+    app.register_blueprint(parivesh.bp)
 
     build = app.config["BUILD_ID"]
 

@@ -378,7 +378,7 @@ async function scanCases() {
       c.files = r.files.map(f => ({ ...f, text: undefined, dup: !!(f.hash && have.has(f.hash)) }));
       CASE_KEYS.forEach(k => c.f[k] = (r.case && r.case[k]) || ""); c.why = (r.case && r.case.stageWhy) || "";
       c.files.filter(f => GEO.includes(f.ext)).forEach(f => c.roles[f.rel] = layerRole(f.rel));
-      c.match = caseMatch(c); c.more = r.more;
+      c.match = caseMatch(c); c.more = r.more; c.pv = r.case && r.case.pv;
       c.state = "read"; c.sel = c.files.some(f => !f.dup && f.problem !== "too_large");
     } catch (e) { c.state = "err"; c.msg = e.message || "फ़ोल्डर नहीं पढ़ा जा सका"; }
     rerenderCase(c); refreshCaseBar();
@@ -442,8 +442,11 @@ function refreshCaseBar() {
 async function importCase(c, n, total) {
   const today = isoToday(), existing = c.match ? projects().find(p => p.id === c.match) : null;
   const p = existing ? deep(existing) : { ...blankProject(st.portal), recvDate: "" };
+  if (window.PV && c.pv) window.PV.merge(p, c.pv);  // first, so the values reviewed on the card win
   CASE_KEYS.forEach(k => { const v = String(c.f[k] || "").trim(); if (!v) return; if (!existing || !p[k] || (k === "stage" && p.stage === "draft") || (k === "cat" && p.cat === "other")) p[k] = v; });
   if (!p.name) p.name = c.name;
+  if (p.pv && p.pv.fields) [["propName", "name"], ["agency", "agency"], ["areaForest", "areaForest"], ["propNo", "propNo"], ["swNo", "swNo"], ["villages", "villages"], ["range", "range"]]
+    .forEach(([k, pk]) => { const f = p.pv.fields[k]; if (f && p[pk] && String(f.v) !== String(p[pk])) { f.v = p[pk]; f.src = "फ़ोल्डर आयात (जाँचा गया)"; } });
   if (!PROJ_PORTALS.includes(p.portal)) p.portal = st.portal;
   p.srcFolder = c.name;
   const files = caseNew(c); let docs = 0, layers = 0, fail = 0;
@@ -456,7 +459,7 @@ async function importCase(c, n, total) {
         const feats = await g.readGeoFile(new File([blob], up.name)), stats = g.analyse(feats);
         (p.layers = p.layers || []).push({ id: uid(), name: f.rel.replace(/\.(kml|kmz|geojson|json)$/i, ""), fileName: up.name, fileUrl: up.url, fileId: up.id, role: c.roles[f.rel] || "proposal", date: today, stats, geo: g.toGeo(feats, 1500), srcHash: f.hash });
         layers++;
-      } else { (p.docs = p.docs || []).push({ id: uid(), name: f.rel, url: up.url, date: f.mtime || today, srcHash: f.hash, srcPath: c.name + "/" + f.rel }); docs++; }
+      } else { (p.docs = p.docs || []).push({ id: uid(), name: f.rel, url: up.url, date: f.mtime || today, srcHash: f.hash, srcPath: c.name + "/" + f.rel, dcat: (c.pv && c.pv.dcats && c.pv.dcats[f.rel]) || "" }); docs++; }
     } catch (e) { fail++; }
   }
   (p.timeline = p.timeline || []).push({ id: uid(), date: today, stage: p.stage, note: "फ़ोल्डर “" + c.name + "” से आयात: " + docs + " दस्तावेज़" + (layers ? ", " + layers + " नक्शा परत" : "") });

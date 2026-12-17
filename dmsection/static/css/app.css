@@ -545,3 +545,41 @@ table.reg.coupe input,table.reg.coupe select{min-width:86px;margin-bottom:4px}
 .dimp-files li span:first-child{overflow-wrap:anywhere;flex:1 1 240px}
 .dimp-files li.dup{opacity:.6}
 .dimp-files select{font-size:.8rem;padding:2px 6px;flex:0 1 200px}
+
+/* PARIVESH-style case page (pv.js) */
+.pv-upload{border:2px dashed var(--line-strong);transition:border-color .15s,background .15s}
+.pv-upload.drag{border-color:var(--accent);background:var(--accent-soft)}
+.pv-head .pv-ids{display:flex;flex-wrap:wrap;gap:10px 28px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.pv-head .pv-ids>div{display:flex;flex-direction:column;gap:2px}
+.pv-head .pv-ids b{font-size:1.02rem}
+.pv-head h2{margin:0 0 4px;font-size:1.3rem}
+.pv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.pv-tiles .stat{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.pv-tiles .stat .chip{grid-row:1/3}
+.pv-tiles .stat b{font-size:1.15rem;overflow-wrap:anywhere}
+.pv-tiles .stat .meta{font-size:.78rem;line-height:1.35}
+.pv-checks ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pv-checks li{padding:7px 10px;border-radius:10px;font-size:.88rem;background:var(--sunk)}
+.pv-checks li.ok{background:var(--good-soft);color:var(--good)}
+.pv-checks li.warn{background:var(--warn-soft);color:var(--warn)}
+.pv-checks li.bad{background:var(--bad-soft);color:var(--bad)}
+.pv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin-bottom:12px}
+.pv-grid .panel{margin:0}
+.pv-sec dl{margin:8px 0 0;display:flex;flex-direction:column}
+.pv-sec dl>div{display:grid;grid-template-columns:minmax(120px,40%) 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.pv-sec dl>div:last-child{border-bottom:0}
+.pv-sec dt{color:var(--muted);font-size:.86rem}
+.pv-sec dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pv-sec dd input{width:100%}
+.pv-src{display:block;font-weight:400;font-size:.72rem;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.pv-miss{color:var(--muted);font-weight:400}
+.pv-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:8px}
+.pv-dc{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.pv-dc.has{border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
+.pv-dc.miss{background:var(--bad-soft);border-color:transparent}
+.pv-dch{font-weight:600;font-size:.88rem}
+.pv-dc.has .pv-dch{color:var(--good)}
+.pv-dc.miss .pv-dch{color:var(--bad)}
+.pv-dc ul{margin:6px 0 0;padding-left:18px;font-size:.82rem}
+.pv-dc li a{overflow-wrap:anywhere}
+.pv-review{border-left:4px solid var(--accent)}
