@@ -286,3 +286,14 @@ def test_fra_claims_bulk_import(client):
     assert r.get_json() == {"imported": 50, "skipped": 0}
     got = [i for i in client.get("/api/bootstrap").get_json()["items"] if i["kind"] == "fra"]
     assert len(got) == 50
+
+
+def test_working_plan_kinds(client):
+    setup_admin(client)
+    for kind, body in (("wpplan", {"name": "कार्य आयोजना", "startYear": 2021, "endYear": 2031, "wcs": [{"id": "w1", "name": "सुधार कार्य वृत्त"}]}),
+                       ("wpcomp", {"no": "524", "wcs": ["w1"], "history": []}),
+                       ("wpcoupe", {"year": 2026, "no": "1", "comps": "524", "stage": "done"}),
+                       ("wpdev", {"date": "2026-12-01", "status": "prop"})):
+        assert client.put(f"/api/items/{kind}1", json={"kind": kind, **body}, headers=H).status_code == 200
+    kinds = sorted(i["kind"] for i in client.get("/api/bootstrap").get_json()["items"])
+    assert kinds == ["wpcomp", "wpcoupe", "wpdev", "wpplan"]

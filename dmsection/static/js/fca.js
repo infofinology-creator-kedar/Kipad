@@ -546,13 +546,6 @@ function importOld() {
   toast(old.length + " पुराने प्रकरण FCA में लाए गए");
 }
 
-/* ------------------------------------------------------------------ FRA + Working Plan (planned) */
-function planned(rootSel, tab, title, kicker, icon, items) {
-  const el = $(rootSel); if (!el) return;
-  el.innerHTML = D.subtabsHTML("tech", tab) + '<div class="head"><div class="sechead"><span class="chip big c-estab">' + ico(icon) + '</span><div><div class="label">' + esc(kicker) + '</div><h1>' + esc(title) + '</h1><p class="sub">यह हिस्सा अगले चरण में बनेगा। नीचे योजना है, बदलाव के लिए Claude से कहें।</p></div></div></div>' +
-    '<div class="planned">' + items.map(i => '<div class="panel"><span class="chip c-blue">' + ico(i[0]) + '</span><b>' + esc(i[1]) + '</b><p class="meta">' + esc(i[2]) + '</p></div>').join("") + '</div>';
-}
-
 /* ------------------------------------------------------------------ hooks */
 let current = "", curParam = "";
 function render() {
@@ -567,9 +560,6 @@ D.HOOKS.route.push((v, param) => {
   if (v === "fca" && PORTAL[curParam]) { if (view.portal !== curParam) { view.stage = ""; view.cat = ""; } view.portal = curParam; curParam = ""; try { localStorage.setItem(LS_PORTAL, view.portal); } catch (e) { /* private mode */ } }
   if (v === "fca") { if (was !== current + "/" + curParam && curParam) view.tab = view.tab || "summary"; render(); }
   else killMaps();
-  if (v === "wp") planned("#wp-root", "wp", "कार्य आयोजना (Working Plan)", "Working Plan", "book", [
-    ["book", "कार्य वृत्त (Working Circles)", "प्रत्येक कार्य वृत्त, कक्ष, उपचार और निर्धारित वर्ष"], ["tree", "कूप / वार्षिक कार्य", "कूप पातन, विरलन, वृक्षारोपण का वार्षिक लक्ष्य और उपलब्धि"],
-    ["grid", "कक्ष इतिहास (Compartment History)", "कक्ष-वार वनावरण, घनत्व, पिछले कार्य और फ़ोटो"], ["audit", "विचलन (Deviation) पंजी", "कार्य आयोजना से विचलन, कारण और स्वीकृति"]]);
 });
 D.HOOKS.render.push(() => {
   // Don't redraw under the user's cursor; catch up when they leave the field.
