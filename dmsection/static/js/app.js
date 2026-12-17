@@ -123,12 +123,12 @@ function addToCalendar(title,iso,desc){
   toast("कैलेंडर फ़ाइल बनी: खोलकर “Add to Calendar” दबाएँ")}
 
 /* Word: an HTML document saved as .doc opens in Word, Pages and Google Docs */
-function makeGDoc(title,html,msgEl){
+function makeGDoc(title,html,msgEl,fileName){
   const doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'+
     '<style>@page{size:21cm 29.7cm;margin:2cm}body{font-family:Arial,"Nirmala UI",Mangal,sans-serif;font-size:12pt}</style></head><body>'+html+'</body></html>';
   // ASCII file name: iPad Files and some browsers drop non-Latin download names.
   const num=(String(title).match(/\d+/)||[""])[0];
-  const name=(String(title).startsWith("नोटशीट")?"notesheet":"patra")+(num?"-"+num:"")+"-"+isoToday()+".doc";
+  const name=fileName?String(fileName).replace(/[^A-Za-z0-9._-]+/g,"-")+".doc":(String(title).startsWith("नोटशीट")?"notesheet":"patra")+(num?"-"+num:"")+"-"+isoToday()+".doc";
   downloadFile(name,"\uFEFF"+doc,"application/msword");say(msgEl,"Word फ़ाइल डाउनलोड हुई: "+name)}
 
 /* ---------- AI helper (runs on the server) ---------- */
@@ -677,6 +677,6 @@ window.DM={$,esc,fmt,dmyToIso,isoToday,addDays,daysBetween,uid,toast,say,api,put
   downloadFile,makeWord:makeGDoc,addTask,ico,rs,lines,dueBadgeISO,secName,subtabsHTML,HOOKS,route,renderAll,
   openNote:o=>{noteId=null;setNote({...noteBlank(),...o});location.hash="note"},
   openLetter:o=>{editingId=null;setForm(blankLetter(o));location.hash="letter"},
-  srv:()=>srv,user:()=>srv.user};
+  srv:()=>srv,user:()=>srv.user,sync};
 capsChanged();route();renderAll();
 })();

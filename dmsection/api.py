@@ -19,6 +19,7 @@ KINDS = {
     "task", "letter", "note", "inward", "file", "rti", "court", "fc", "insp", "leave", "meet",
     "contacts", "bill", "estab", "campa", "por", "audit",
     "fcp",  # FCA (Forest Conservation Act) project with conditions, money, timeline and map layers
+    "fra",  # FRA (Forest Rights Act) claim: IFR / CR / CFR / Section 3(2) development work
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 MAX_ITEM_BYTES = 1_500_000  # FCA projects carry simplified map geometry

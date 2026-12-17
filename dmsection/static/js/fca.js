@@ -534,7 +534,7 @@ function wordReport(p) {
   if ((p.layers || []).length) { h += "<p><b>नक्शा विश्लेषण (KML)</b></p>" + T(th(["परत", "प्रकार", "क्षेत्रफल (हे.)", "परिधि (कि.मी.)", "केन्द्र बिंदु", "जाँच"]) + p.layers.map(l => tr([esc(l.name), esc(label(ROLES, l.role)), ha(l.stats.areaHa), num(l.stats.perimKm).toFixed(3), esc(l.stats.centroid ? latlon(l.stats.centroid) : "—"), esc((l.stats.issues || []).filter(i => i.lvl !== "info").map(i => i.msg).join("; "))])).join("")); }
   if (C.length) h += "<p><b>शर्तों के पालन की स्थिति</b></p>" + T(th(["क्र.", "शर्त", "चरण", "ज़िम्मेदारी", "अंतिम तिथि", "स्थिति", "टिप्पणी"]) + C.map((c, i) => tr([i + 1, esc(c.text), esc(label(COND_STAGE, c.stage)), esc(label(RESP, c.resp)), esc(fmt(c.due)), esc(label(COND_STATUS, c.status)), esc(c.remarks || "")])).join(""));
   if (F.length) h += "<p><b>राशि</b></p>" + T(th(["मद", "माँग (₹)", "जमा (₹)", "चालान / UTR", "दिनांक"]) + F.map(f => tr([esc(label(FIN_HEADS, f.head)), rs(f.demand), rs(f.paid), esc(f.ref || ""), esc(fmt(f.date))])).join(""));
-  D.makeWord("FCA प्रतिवेदन " + (p.propNo || "") + " " + (p.name || ""), '<div style="font-family:Arial;font-size:11pt">' + h + "</div>", $("#fp-msg"));
+  D.makeWord("FCA प्रतिवेदन " + (p.propNo || "") + " " + (p.name || ""), '<div style="font-family:Arial;font-size:11pt">' + h + "</div>", $("#fp-msg"), "fca-prativedan-" + (caseNo(p) || p.id) + "-" + isoToday());
 }
 function importOld() {
   const old = D.of("fc").filter(r => !r.migrated); const stageMap = { proc: "dfo", s1: "s1", s2: "s2" };
@@ -567,9 +567,6 @@ D.HOOKS.route.push((v, param) => {
   if (v === "fca" && PORTAL[curParam]) { if (view.portal !== curParam) { view.stage = ""; view.cat = ""; } view.portal = curParam; curParam = ""; try { localStorage.setItem(LS_PORTAL, view.portal); } catch (e) { /* private mode */ } }
   if (v === "fca") { if (was !== current + "/" + curParam && curParam) view.tab = view.tab || "summary"; render(); }
   else killMaps();
-  if (v === "fra") planned("#fra-root", "fra", "FRA – वन अधिकार अधिनियम, 2006", "Forest Rights Act", "users", [
-    ["users", "व्यक्तिगत दावे (IFR)", "दावेदार, ग्राम, कक्ष, रकबा, ग्राम सभा → उपखण्ड → जिला स्तर समिति की स्थिति"], ["grid", "सामुदायिक अधिकार (CR / CFR)", "सामुदायिक वन संसाधन, निस्तार, लघु वनोपज अधिकार"],
-    ["pin", "दावे का नक्शा", "GPS / KML से दावा क्षेत्र, वन सीमा से तुलना और ओवरलैप"], ["clip", "पत्रक और रिपोर्ट", "मासिक प्रगति प्रतिवेदन, अस्वीकृत दावों की समीक्षा, अपील"]]);
   if (v === "wp") planned("#wp-root", "wp", "कार्य आयोजना (Working Plan)", "Working Plan", "book", [
     ["book", "कार्य वृत्त (Working Circles)", "प्रत्येक कार्य वृत्त, कक्ष, उपचार और निर्धारित वर्ष"], ["tree", "कूप / वार्षिक कार्य", "कूप पातन, विरलन, वृक्षारोपण का वार्षिक लक्ष्य और उपलब्धि"],
     ["grid", "कक्ष इतिहास (Compartment History)", "कक्ष-वार वनावरण, घनत्व, पिछले कार्य और फ़ोटो"], ["audit", "विचलन (Deviation) पंजी", "कार्य आयोजना से विचलन, कारण और स्वीकृति"]]);
@@ -587,5 +584,7 @@ D.HOOKS.dated.push(() => projects().filter(active).flatMap(p => [
   ...(p.conditions || []).filter(c => (c.status === "pend" || c.status === "part") && c.due).map(c => ({ d: c.due, label: "FCA शर्त (" + (p.name || "") + "): " + String(c.text).slice(0, 60), where: "fca/" + p.id, tag: "FCA शर्त" }))]));
 D.HOOKS.attn.push(() => projects().filter(active).filter(p => (p.conditions || []).some(condOverdue)).map(p => ["FCA: " + (p.name || p.propNo) + " की " + (p.conditions || []).filter(condOverdue).length + " शर्तें समय-सीमा पार", "fca/" + p.id]));
 D.route();
-window.FCA = { analyse, parseKML, parseGeoJSON, ringArea, overlapHa, toGeo }; // for tests and the console
+// Shared with fra.js (and handy in the console)
+window.FCA = { analyse, parseKML, parseGeoJSON, readGeoFile, ringArea, overlapHa, toGeo, geoPolys, svgPreview, latlon, dms, openRing,
+  projects, portalOf, PORTAL, ROLES };
 })();

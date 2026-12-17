@@ -277,3 +277,12 @@ def test_update_from_uploaded_zip(app, upd, monkeypatch):
     bad = c.post("/api/update/upload", data={"file": (io.BytesIO(b"not a zip"), "x.zip")}, headers=H,
                  content_type="multipart/form-data")
     assert bad.status_code == 400
+
+
+def test_fra_claims_bulk_import(client):
+    setup_admin(client)
+    items = [{"id": f"c{i}", "kind": "fra", "type": "ifr", "claimNo": f"IFR/{i:03}", "village": "बरौद", "stage": "recv"} for i in range(50)]
+    r = client.post("/api/import", json={"items": items}, headers=H)
+    assert r.get_json() == {"imported": 50, "skipped": 0}
+    got = [i for i in client.get("/api/bootstrap").get_json()["items"] if i["kind"] == "fra"]
+    assert len(got) == 50

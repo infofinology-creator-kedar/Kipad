@@ -468,3 +468,15 @@ table.reg tfoot th{border-top:2px solid var(--line);padding:8px}
 .portal-sub{margin:0 0 14px}
 .portal-pill{font-size:.72rem;letter-spacing:0;text-transform:none;vertical-align:1px}
 .portal-pill.p-offline{background:#ECEFF3;color:#3F4E5E}.portal-pill.p-p1{background:var(--blue-soft);color:var(--blue)}.portal-pill.p-p2{background:var(--good-soft);color:var(--good)}
+
+/* FRA workspace */
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.bulk select,.bulk input{width:auto;flex:0 1 240px}
+.pill.tp{font-size:.72rem}
+.pill.tp-ifr{background:#FFF0E6;color:#B4400B}.pill.tp-cr{background:var(--blue-soft);color:var(--blue)}.pill.tp-cfr{background:var(--good-soft);color:var(--good)}.pill.tp-dev{background:var(--violet-soft);color:var(--violet)}
+.pill.fs{background:var(--sunk);color:var(--muted)}
+.pill.fs-recv,.pill.fs-jv,.pill.fs-gs,.pill.fs-sdlc,.pill.fs-dlc,.pill.fs-site{background:var(--amber-soft);color:var(--amber)}
+.pill.fs-title,.pill.fs-ror,.pill.fs-approved,.pill.fs-done{background:var(--good-soft);color:var(--good)}
+.pill.fs-rejected{background:var(--bad-soft);color:var(--bad)}.pill.fs-appeal{background:var(--violet-soft);color:var(--violet)}
+table.vtable th{text-align:center;vertical-align:middle}
+table.vtable tr.tot td{background:#F6FAF7;font-weight:700;border-top:2px solid var(--line)}
