@@ -20,14 +20,16 @@ bp = Blueprint("parivesh", __name__)
 # key, kind, labels (lower-case; the first ones are the most specific)
 FIELDS = [
     ("propNo", "propno", ["proposal no", "proposal number", "proposal id", "प्रस्ताव क्रमांक", "प्रस्ताव क्र"]),
-    ("swNo", "swno", ["single window number", "single window no", "single window application", "sw no", "sw number"]),
+    ("nsws", "yesno", ["applied through nsws", "applied through nsw", "nsws"]),
+    ("cafNo", "cafno", ["caf no", "caf number", "caf id"]),
+    ("swNo", "swno", ["single window no.", "single window number", "single window no", "single window application", "sw no", "sw number"]),
     ("moefNo", "text", ["moefcc file no", "file no. of moef", "f. no.", "file no"]),
-    ("propName", "text", ["name of the proposal", "proposal name", "name of proposal", "name of the project", "project name",
+    ("propName", "text", ["project name", "name of the proposal", "proposal name", "name of proposal", "name of the project",
                           "title of the proposal", "परियोजना का नाम", "प्रस्ताव का नाम"]),
     ("category", "text", ["category of the proposal", "category of proposal", "proposal category", "project category",
                           "category of project", "sector", "श्रेणी"]),
     ("shape", "text", ["shape of the project", "shape of project", "project shape", "linear/non-linear"]),
-    ("areaApplied", "area", ["total area applied", "area applied for", "area applied", "area proposed for diversion",
+    ("areaApplied", "area", ["area (in ha", "area(in ha", "total area applied", "area applied for", "area applied", "area proposed for diversion",
                              "total area proposed", "प्रस्तावित क्षेत्र"]),
     ("areaForest", "area", ["forest land proposed for diversion", "area of forest land proposed", "area of forest land",
                             "forest land required", "total forest land", "forest land (ha", "forest area", "forest land",
@@ -38,7 +40,7 @@ FIELDS = [
     ("legalStatus", "text", ["legal status of forest land", "legal status of the forest", "legal status", "वैधानिक स्थिति"]),
     ("trees", "int", ["number of trees to be felled", "no. of trees to be felled", "trees to be felled", "number of trees",
                       "no. of trees", "वृक्षों की संख्या"]),
-    ("agency", "text", ["name of the user agency", "name of user agency", "user agency name", "name of the organization",
+    ("agency", "text", ["proponent name", "name of proponent", "name of the proponent", "project proponent", "name of the user agency", "name of user agency", "user agency name", "name of the organization",
                         "organization name", "user agency", "उपयोगकर्ता अभिकरण", "उपयोगकर्ता एजेंसी"]),
     ("agencyType", "text", ["category of user agency", "type of user agency", "legal status of user agency",
                             "user agency category", "type of organization"]),
@@ -51,7 +53,7 @@ FIELDS = [
     ("email", "email", ["email id", "e-mail", "email"]),
     ("state", "text", ["name of state", "state name", "state"]),
     ("district", "text", ["name of district", "district name", "district(s)", "districts", "district", "जिला"]),
-    ("division", "text", ["name of forest division", "forest division", "division name", "division", "वनमण्डल", "वनमंडल"]),
+    ("division", "text", ["division(s)", "name of forest division", "forest division", "division name", "division", "वनमण्डल", "वनमंडल"]),
     ("range", "text", ["forest range", "range name", "range", "परिक्षेत्र"]),
     ("tehsil", "text", ["tehsil", "taluka", "block", "तहसील"]),
     ("villages", "text", ["name of village(s)", "name of villages", "name of village", "village(s)", "villages", "village",
@@ -69,8 +71,16 @@ FIELDS = [
                               "परियोजना की लागत"]),
     ("employment", "int", ["number of persons to be employed", "employment generation", "direct employment",
                            "employment"]),
-    ("submitDate", "date", ["date of submission", "submission date", "submitted on", "date of application",
+    ("submitDate", "date", ["proposal submission date", "date of submission", "submission date", "submitted on", "date of application",
                             "application date", "proposal submitted on", "प्रस्तुति दिनांक"]),
+    ("recvState", "date", ["application received at state"]),
+    ("recvIRO", "date", ["application received at iro"]),
+    ("recvMoef", "date", ["application received at moef&cc", "application received at moefcc", "application received at moef"]),
+    ("scenario", "text", ["scenario"]),
+    ("addlDemand", "status", ["additional demand/payment", "additional demand / payment", "additional demand"]),
+    ("demandPayment", "status", ["demand/payment", "demand / payment", "demand and payment"]),
+    ("inPrinciple", "approval", ["in-principle approval", "in principle approval", "stage-i approval", "stage i approval"]),
+    ("finalApproval", "approval", ["final approval", "stage-ii approval", "stage ii approval"]),
     ("status", "text", ["proposal status", "current status", "status of the proposal", "status"]),
     ("s1Date", "date", ["stage-i approval date", "date of stage-i", "in-principle approval date", "stage i approval date"]),
     ("s2Date", "date", ["stage-ii approval date", "date of stage-ii", "final approval date", "stage ii approval date"]),
@@ -111,6 +121,8 @@ CHECKLIST = ["caf", "kml", "dgps", "ca", "fra", "tree", "cba", "justif", "undert
 
 PROP_RE = re.compile(r"\bFP/[A-Z]{2}/[A-Z]{2,10}/\d{3,9}/\d{4}\b")
 SW_RE = re.compile(r"\bSW/\d{3,9}/\d{4}\b")
+CAFNO_RE = re.compile(r"\bCAF/\d{3,9}/\d{4}\b")
+STATUS_RE = re.compile(r"\b(granted|completed|pending|rejected|returned|closed|withdrawn|in progress|under process|approved|not applicable|n/a|na)\b", re.I)
 NUM_RE = re.compile(r"\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 DEV_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 SEP = " \t:：-–—|.)(=>"
@@ -152,6 +164,23 @@ def _typed(kind, v):
     if kind == "propno":
         m = PROP_RE.search(v.replace("-", "/").upper())
         return m.group(0) if m else ""
+    if kind == "cafno":
+        m = CAFNO_RE.search(v.replace("-", "/").upper())
+        return m.group(0) if m else ""
+    if kind == "yesno":
+        m = re.match(r"\s*(yes|no|हाँ|नहीं)\b", v, re.I)
+        return m.group(1).capitalize() if m else ""
+    if kind in ("status", "approval"):
+        m = STATUS_RE.search(v)
+        st = ""
+        if m:
+            st = m.group(1).upper() if m.group(1).lower() in ("n/a", "na") else m.group(1).title()
+            st = "N/A" if st == "NA" else st
+        if kind == "status":
+            return st
+        from .docimport import find_date
+        d = find_date(v)
+        return (st or "") + ("|" + d if d else "") if (st or d) else ""
     if kind == "swno":
         m = SW_RE.search(v.replace("-", "/").upper())
         return m.group(0) if m else ""
@@ -165,6 +194,8 @@ def _typed(kind, v):
         return n
     if kind == "date":
         from .docimport import find_date
+        if re.match(r"\s*n\s*/?\s*a\b", v, re.I):
+            return "N/A"
         return find_date(v)
     if kind == "phone":
         m = re.search(r"(?:\+?91[\s-]?)?[6-9]\d{9}\b", v.replace(" ", ""))
@@ -172,9 +203,22 @@ def _typed(kind, v):
     if kind == "email":
         m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", v)
         return m.group(0) if m else ""
-    if not re.search(r"[A-Za-z\u0900-\u097F0-9]", v) or v.lower() in ("na", "n/a", "nil", "-", "select", "yes", "no"):
+    if not re.search(r"[A-Za-z\u0900-\u097F0-9]", v) or v.lower() in ("na", "n/a", "nil", "-", "select", "yes", "no", "details", "detail",
+                                                                      "information", "info", "particulars"):
         return ""
     return v
+
+
+def _is_label_line(line, own=()):
+    low = line.strip().lower()
+    for lab in ALL_LABELS:
+        if low.startswith(lab):
+            if lab not in own:  # another field's label starts this line
+                return True
+            rest = re.sub(r"^\s*\([^)]{0,20}\)", "", low[len(lab):]).strip()
+            if not rest or rest[0] in ":：|-–":  # "Label", "Label:", "Label : value" — not "Scenario 4"
+                return True
+    return bool(re.match(r"^[^:]{2,45}:\s*$", line.strip()))
 
 
 def _find_in_lines(lines, labels, kind):
@@ -189,14 +233,24 @@ def _find_in_lines(lines, labels, kind):
                 continue
             if len(lab) < 10 and j > 3:  # short labels ("state", "range") only count at the start of a line
                 continue
+            if j > 0 and re.search(r"\b(?:of|of the)\s*$", low[:j]):  # "Category of User Agency" is not "User Agency"
+                continue
             rest = line[j + len(lab):]
             # "(in ha.)", "(ha)", "(Rs. in lakh)" right after the label
             rest = re.sub(r"^\s*\((?:in\s+)?[^)]{0,20}\)", "", rest)
+            if kind == "approval":  # "Granted" and the date may sit on the next lines
+                more = []
+                for nxt in lines[i + 1:i + 3]:
+                    if _is_label_line(nxt, labels):
+                        break
+                    more.append(nxt)
+                rest = rest + " " + " ".join(more)
             value = _typed(kind, _clean(rest))
-            if not value:
+            if not value and kind != "approval":
                 for nxt in lines[i + 1:i + 3]:
                     if nxt.strip():
-                        value = _typed(kind, _clean(nxt))
+                        if not _is_label_line(nxt, labels):  # the value line, not the next "Label:"
+                            value = _typed(kind, _clean(nxt))
                         break
             if value:
                 return value
@@ -206,11 +260,19 @@ def _find_in_lines(lines, labels, kind):
 KV_RE = re.compile(r"^\s*(?:\d{1,2}[.)]\s*)?([A-Za-z\u0900-\u097F][^:|\n]{2,70}?)\s*[:|：]\s*(\S.{0,200}?)\s*$")
 
 
+def _same(v):
+    return re.sub(r"[\s.,]+", " ", str(v)).strip().lower().removesuffix(" division")
+
+
 def extract(files):
     """files: [{rel, ext, text}] → {fields, kv, dcats}"""
     dcats = {f["rel"]: doc_category(f["rel"], f.get("ext", ""), f.get("text", "")) for f in files}
     # Read the proposal form first so its values win over letters that only mention them.
-    order = sorted(files, key=lambda f: (dcats[f["rel"]] != "caf", dcats[f["rel"]] in ("approval", "eds", "other"), f["rel"]))
+    # The portal's own "Proposal Details" page comes first, then the proposal form, letters last.
+    def is_pd(f):
+        t = (f.get("text") or "")[:4000].lower()
+        return "proposal details" in t and ("proponent name" in t or "single window no" in t or "caf no" in t)
+    order = sorted(files, key=lambda f: (not is_pd(f), dcats[f["rel"]] != "caf", dcats[f["rel"]] in ("approval", "eds", "other"), f["rel"]))
     fields = {}
     kv, seen = [], set()
     for f in order:
@@ -224,7 +286,7 @@ def extract(files):
                 continue
             if key not in fields:
                 fields[key] = {"v": v, "src": f["rel"], "alt": []}
-            elif v != fields[key]["v"] and v not in fields[key]["alt"] and len(fields[key]["alt"]) < 3:
+            elif _same(v) != _same(fields[key]["v"]) and _same(v) not in map(_same, fields[key]["alt"]) and len(fields[key]["alt"]) < 3:
                 fields[key]["alt"].append(v)
         for line in lines:
             m = KV_RE.match(line)
@@ -246,7 +308,12 @@ def extract(files):
     return {"fields": fields, "kv": kv, "dcats": dcats}
 
 
-def stage_from(files, dcats):
+def stage_from(files, dcats, fields=None):
+    F = fields or {}
+    for key, st, why in (("finalApproval", "s2", "Final Approval: Granted"), ("inPrinciple", "s1", "In-Principle Approval: Granted")):
+        v = (F.get(key) or {}).get("v", "")
+        if v.lower().startswith(("granted", "approved")):
+            return st, why
     names = " ".join(f["rel"].lower() for f in files)
     texts = " ".join((f.get("text") or "")[:5000].lower() for f in files if dcats.get(f["rel"]) == "approval")
     if re.search(r"stage[\s_-]*(?:ii|2)\b|final approval|अंतिम स्वीकृति", names) or re.search(r"(?:stage[\s-]*ii|final)\s+approval", texts):
@@ -280,7 +347,7 @@ def extract_uploads():
                       "hash": _sha1(path) if os.path.exists(path) else "",
                       "scanned": ext == ".pdf" and len(text.strip()) < 15 and not problem})
     out = extract(files)
-    out["stage"], out["stageWhy"] = stage_from(files, out["dcats"])
+    out["stage"], out["stageWhy"] = stage_from(files, out["dcats"], out["fields"])
     out["files"] = [{k: f[k] for k in ("id", "rel", "ext", "hash", "scanned", "problem")} for f in files]
     out["ai"] = ai.enabled()
     return jsonify(out)

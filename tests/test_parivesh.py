@@ -67,3 +67,57 @@ def test_doc_categories():
     assert c("site_photo.jpg", ".jpg") == "photo"
     assert c("letter 17.pdf", ".pdf", "Site Inspection Report of the DFO") == "site"
     assert c("scan001.pdf", ".pdf", "") == "other"
+
+
+PD = """Proposal Details
+Proposal No.: FP/CG/IND/404888/2022
+Applied through NSWS: No
+Single Window No.: SW/106359/2022
+CAF No.: CAF/105093/2022
+Project Name: Establishment of Cement Plant
+State: CHHATTISGARH
+Area (in ha): 0.836
+Division(s): RAIGARH DIVISION
+Proposal Submission Date: 10/04/2023
+Application received at State : 24/04/2023
+Application received at IRO : 15/02/2024
+Application received at MoEF&CC : N/A
+Proponent Name : JINDAL CEMENT INDUSTRIES PRIVATE LIMITED
+Scenario : Scenario 4
+Demand/Payment: Completed
+Additional Demand/Payment:
+In-Principle Approval: Granted 12/03/2024
+Final Approval: Granted 10/12/2024
+"""
+
+WANT = {"propNo": "FP/CG/IND/404888/2022", "nsws": "No", "swNo": "SW/106359/2022", "cafNo": "CAF/105093/2022",
+        "propName": "Establishment of Cement Plant", "state": "CHHATTISGARH", "areaApplied": "0.836",
+        "division": "RAIGARH DIVISION", "submitDate": "2023-04-10", "recvState": "2023-04-24", "recvIRO": "2024-02-15",
+        "recvMoef": "N/A", "agency": "JINDAL CEMENT INDUSTRIES PRIVATE LIMITED", "scenario": "Scenario 4",
+        "demandPayment": "Completed", "inPrinciple": "Granted|2024-03-12", "finalApproval": "Granted|2024-12-10"}
+
+
+def test_parivesh_proposal_details_same_line():
+    F = {k: v["v"] for k, v in parivesh.extract([{"rel": "proposal.pdf", "ext": ".pdf", "text": PD}])["fields"].items()}
+    for k, v in WANT.items():
+        assert F.get(k) == v, (k, F.get(k))
+    assert "addlDemand" not in F
+    assert parivesh.stage_from([], {}, {"finalApproval": {"v": F["finalApproval"]}})[0] == "s2"
+
+
+def test_parivesh_proposal_details_value_on_next_line():
+    # Saved / printed web pages often put the value on the line after its label, and badges on their own line.
+    text = "\n".join(x for line in PD.splitlines() for x in (line.split(":", 1) if ":" in line else [line]))
+    text = text.replace("Granted 12/03/2024", "Granted\n12/03/2024")
+    F = {k: v["v"] for k, v in parivesh.extract([{"rel": "proposal.pdf", "ext": ".pdf", "text": text}])["fields"].items()}
+    for k, v in WANT.items():
+        assert F.get(k) == v, (k, F.get(k))
+    assert "addlDemand" not in F
+
+
+def test_proposal_details_page_wins_over_caf():
+    out = parivesh.extract([{"rel": "Part-I CAF.pdf", "ext": ".pdf", "text": "User Agency Details\nDate of Submission 01/01/2023\nArea for Compensatory Afforestation (ha.) 241.0"},
+                            {"rel": "zz page.pdf", "ext": ".pdf", "text": PD}])
+    F = {k: v["v"] for k, v in out["fields"].items()}
+    assert F["agency"] == "JINDAL CEMENT INDUSTRIES PRIVATE LIMITED" and F["areaApplied"] == "0.836"
+    assert F["submitDate"] == "2023-04-10" and F["caArea"] == "241.0"

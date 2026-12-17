@@ -583,3 +583,22 @@ table.reg.coupe input,table.reg.coupe select{min-width:86px;margin-bottom:4px}
 .pv-dc ul{margin:6px 0 0;padding-left:18px;font-size:.82rem}
 .pv-dc li a{overflow-wrap:anywhere}
 .pv-review{border-left:4px solid var(--accent)}
+
+/* PARIVESH "Proposal Details" box */
+.pd-card{padding:0;overflow:hidden}
+.pd-title{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;padding:14px 18px;border-bottom:1px solid var(--line);font-size:1.12rem;font-weight:500}
+.pd{display:grid;grid-template-columns:minmax(170px,300px) 1fr;gap:0 18px;margin:0;padding:10px 18px 14px}
+.pd dt,.pd dd{padding:6px 0;margin:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.pd dt{font-weight:700;color:var(--fg)}
+.pd dd{overflow-wrap:anywhere}
+.pd dd.pd-id{font-weight:700}
+.pd dd input{width:100%;max-width:420px}
+.pd .pv-src{display:inline;margin-left:10px}
+.pd-badge{display:inline-block;font-size:.74rem;font-weight:700;padding:2px 10px;border-radius:6px;background:var(--sunk);color:var(--muted)}
+.pd-badge.ok{background:#1E8A4C;color:#fff}
+.pd-badge.mid{background:var(--warn);color:#fff}
+.pd-badge.high{background:var(--bad);color:#fff}
+@media (max-width:560px){.pd{grid-template-columns:1fr}.pd dt{border-bottom:0;padding-bottom:0}.pd .pv-src{display:block;margin-left:0}}
+.pd-src{margin-left:8px;font-size:.8rem;opacity:.55;cursor:help}
+.pd-src:hover,.pd-src:focus{opacity:1}
+.pd-foot{padding:0 18px 12px;margin:0}

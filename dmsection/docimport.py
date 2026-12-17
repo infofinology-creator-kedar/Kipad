@@ -367,7 +367,7 @@ def case_fields(folder, files):
         hit = max(CAT_WORDS, key=lambda k: sum(w in c for w in CAT_WORDS[k]))
         if any(w in c for w in CAT_WORDS[hit]):
             out["cat"] = hit
-    st, why = parivesh.stage_from(files, pv["dcats"])
+    st, why = parivesh.stage_from(files, pv["dcats"], F)
     if st != "draft" or out["stage"] == "draft":
         out["stage"], out["stageWhy"] = st, why
     out["pv"] = pv

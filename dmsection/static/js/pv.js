@@ -9,20 +9,26 @@ const D = window.DM; if (!D) return;
 const { $, esc, fmt, isoToday, uid, toast, api, ico } = D;
 const G = () => window.FCA;
 
+/* Exactly the "Proposal Details" box of a PARIVESH 2.0 FC proposal, in the same order and words. */
+const PD = [["propNo", "Proposal No.", "id"], ["nsws", "Applied through NSWS", "id"], ["swNo", "Single Window No.", "id"], ["cafNo", "CAF No.", "id"],
+  ["propName", "Project Name"], ["state", "State"], ["areaApplied", "Area (in ha)", "plain"], ["division", "Division(s)"], ["submitDate", "Proposal Submission Date", "date"],
+  ["recvState", "Application received at State", "date"], ["recvIRO", "Application received at IRO", "date"], ["recvMoef", "Application received at MoEF&CC", "date"],
+  ["agency", "Proponent Name"], ["scenario", "Scenario"], ["demandPayment", "Demand/Payment", "status"], ["addlDemand", "Additional Demand/Payment", "status"],
+  ["inPrinciple", "In-Principle Approval", "approval"], ["finalApproval", "Final Approval", "approval"]];
 const SECTIONS = [
-  ["प्रस्ताव का विवरण (Proposal Details)", "note", [["propNo", "प्रस्ताव क्र. (Proposal No.)"], ["swNo", "Single Window क्र."], ["propName", "प्रस्ताव / परियोजना का नाम"],
-    ["category", "श्रेणी (Category)"], ["shape", "परियोजना का आकार (Shape)"], ["submitDate", "प्रस्तुति दिनांक", "date"], ["status", "स्थिति (Status)"],
+  ["अन्य प्रस्ताव विवरण", "note", [["category", "श्रेणी (Category)"], ["shape", "परियोजना का आकार (Shape)"], ["status", "स्थिति (Status)"],
     ["moefNo", "MoEFCC / IRO फ़ाइल क्र."], ["projectCost", "परियोजना लागत (₹)", "money"], ["employment", "रोज़गार (व्यक्ति)"]]],
-  ["उपयोगकर्ता अभिकरण (User Agency)", "users", [["agency", "अभिकरण का नाम"], ["agencyType", "अभिकरण का प्रकार"], ["agencyAddress", "पता"],
+  ["उपयोगकर्ता अभिकरण (User Agency)", "users", [["agencyType", "अभिकरण का प्रकार"], ["agencyAddress", "पता"],
     ["applicant", "आवेदक / नोडल अधिकारी"], ["designation", "पद"], ["mobile", "मोबाइल"], ["email", "ईमेल"]]],
-  ["स्थान (Location)", "pin", [["state", "राज्य"], ["district", "जिला"], ["division", "वनमण्डल"], ["range", "परिक्षेत्र"], ["tehsil", "तहसील"],
+  ["स्थान (Location)", "pin", [["district", "जिला"], ["range", "परिक्षेत्र"], ["tehsil", "तहसील"],
     ["villages", "ग्राम"], ["compartments", "कक्ष क्र."], ["protectedArea", "संरक्षित क्षेत्र / ESZ"]]],
   ["भूमि का विवरण (Land Details)", "tree", [["areaApplied", "कुल आवेदित क्षेत्र (हे.)", "area"], ["areaForest", "वन भूमि (हे.)", "area"], ["areaNonForest", "गैर-वन भूमि (हे.)", "area"],
     ["areaTotal", "परियोजना का कुल क्षेत्र (हे.)", "area"], ["legalStatus", "वन भूमि की वैधानिक स्थिति"], ["trees", "काटे जाने वाले वृक्ष"]]],
   ["क्षतिपूर्ति वनीकरण व स्वीकृति (CA & Approval)", "sprout", [["caArea", "CA भूमि (हे.)", "area"], ["caType", "CA का प्रकार"], ["npv", "NPV (₹)", "money"],
     ["s1Date", "Stage-I दिनांक", "date"], ["s2Date", "Stage-II दिनांक", "date"]]]];
-const LABEL = Object.fromEntries(SECTIONS.flatMap(s => s[2].map(f => [f[0], f[1]])));
-const TYPE = Object.fromEntries(SECTIONS.flatMap(s => s[2].map(f => [f[0], f[2] || ""])));
+const ALLF = PD.concat(SECTIONS.flatMap(s => s[2]));
+const LABEL = Object.fromEntries(ALLF.map(f => [f[0], f[1]]));
+const TYPE = Object.fromEntries(ALLF.map(f => [f[0], f[2] || ""]));
 /* PARIVESH field → the case's own field (so lists, letters and reports use it too) */
 const MAP = { propNo: "propNo", swNo: "swNo", moefNo: "moefNo", propName: "name", agency: "agency", areaForest: "areaForest", areaNonForest: "areaNonForest",
   district: "district", range: "range", villages: "villages", compartments: "compartments", trees: "treesCount", submitDate: "recvDate", s1Date: "s1Date", s2Date: "s2Date" };
@@ -43,7 +49,7 @@ function docCat(d) {
   if (/\.(kml|kmz|geojson)$/.test(n)) return "kml"; if (/\.(jpe?g|png|webp|gif|heic)$/.test(n)) return "photo";
   const hit = NAME_CATS.find(([, rx]) => rx.test(n.replace(/[_]+/g, " "))); return hit ? hit[0] : "other";
 }
-const CAT_RX = [["mining", /min(e|ing)|coal|bauxite|limestone|ore|खनन|खदान/], ["road", /road|highway|सड़क|मार्ग/], ["rail", /rail|रेल/], ["irrigation", /irrigat|dam|canal|reservoir|सिंचाई|बाँध|बांध|नहर/],
+const CAT_RX = [["mining", /\bmin(e|es|ing)\b|coal|bauxite|limestone|\bore\b|खनन|खदान/], ["road", /road|highway|सड़क|मार्ग/], ["rail", /rail|रेल/], ["irrigation", /irrigat|dam|canal|reservoir|सिंचाई|बाँध|बांध|नहर/],
   ["power", /transmission|power line|\bkv\b|sub.?station|पारेषण|विद्युत/], ["pipeline", /pipe/], ["water", /drinking water|water supply|पेयजल/], ["ofc", /optical|\bofc\b/],
   ["industry", /industr|plant|उद्योग/], ["defence", /defen[cs]e|रक्षा/]];
 const LAND_RX = [["rf", /reserved|आरक्षित/], ["pf", /protected forest|संरक्षित वन/], ["orange", /orange|unclass|अवर्गीकृत|नारंगी/], ["revenue", /revenue|jhad|झाड़|राजस्व/]];
@@ -67,7 +73,10 @@ function show(k, v) {
   const t = TYPE[k];
   if (t === "area") return esc(ha(v)) + ' <span class="meta">हे.</span>';
   if (t === "money") return esc(rupees(v));
-  if (t === "date") return esc(fmt(v));
+  if (t === "date") return /^\d{4}-\d\d-\d\d$/.test(v) ? esc(fmt(v)) : esc(v);
+  if (t === "status" || t === "approval") { const [st, d] = String(v).split("|");
+    const cls = /granted|completed|approved/i.test(st) ? "ok" : /reject|return|withdraw|closed/i.test(st) ? "high" : /pending|progress|process/i.test(st) ? "mid" : "";
+    return (st ? '<span class="pd-badge ' + cls + '">' + esc(st) + '</span>' : "") + (d ? " " + esc(fmt(d)) : ""); }
   return esc(v);
 }
 /* Write one value onto the case (both p.pv and the mapped case field). */
@@ -76,16 +85,20 @@ function setField(p, k, v, src) {
   const old = p.pv.fields[k];
   p.pv.fields[k] = { v, src: src || "हाथ से", alt: (old && old.alt) || [] };
   if (MAP[k]) p[MAP[k]] = v;
+  if (k === "areaApplied" && !p.areaForest) p.areaForest = v;  // PARIVESH "Area (in ha)" is the forest area applied for
+  if (k === "inPrinciple" || k === "finalApproval") { const [st, d] = String(v).split("|"); const dk = k === "inPrinciple" ? "s1Date" : "s2Date";
+    if (d && /granted|approved/i.test(st || "") && !p[dk]) p[dk] = d; }
+  if (k === "propName" && !(p.pv.fields.category && p.pv.fields.category.v)) { const c = CAT_RX.find(([, rx]) => rx.test(String(v).toLowerCase())); if (c) p.cat = c[0]; }
   if (k === "category") { const c = CAT_RX.find(([, rx]) => rx.test(String(v).toLowerCase())); if (c) p.cat = c[0]; }
   if (k === "legalStatus") { const l = LAND_RX.find(([, rx]) => rx.test(String(v).toLowerCase())); if (l) p.landType = l[0]; }
 }
 
 /* ------------------------------------------------------------------ checks (monitoring) */
 function checks(p) {
-  const out = [], A = num(val(p, "areaForest")), NF = num(val(p, "areaNonForest")), AP = num(val(p, "areaApplied")), CA = num(val(p, "caArea"));
+  const out = [], A = num(val(p, "areaForest") || val(p, "areaApplied")), NF = num(val(p, "areaNonForest")), AP = num(val(p, "areaApplied")), CA = num(val(p, "caArea"));
   const kml = (p.layers || []).filter(l => l.role === "proposal").reduce((s, l) => s + num(l.stats && l.stats.areaHa), 0);
   const kmlCA = (p.layers || []).filter(l => l.role === "ca").reduce((s, l) => s + num(l.stats && l.stats.areaHa), 0);
-  ["propNo", "swNo", "propName", "category", "agency", "areaForest"].forEach(k => { if (!val(p, k)) out.push(["warn", LABEL[k] + " नहीं मिला। दस्तावेज़ अपलोड करें या ✎ से भरें।"]); });
+  ["propNo", "swNo", "cafNo", "propName", "agency"].forEach(k => { if (!val(p, k)) out.push(["warn", LABEL[k] + " नहीं मिला। दस्तावेज़ अपलोड करें या ✎ से भरें।"]); });
   if (A && kml) { const d = Math.abs(kml - A) / A * 100; out.push(d > 5 ? ["bad", "KML का क्षेत्रफल " + ha(kml) + " हे. है, जबकि दर्ज वन भूमि " + ha(A) + " हे. (" + d.toFixed(1) + "% अंतर)।"] : ["ok", "KML क्षेत्रफल (" + ha(kml) + " हे.) दर्ज वन भूमि से मेल खाता है।"]); }
   else if (A && !kml) out.push(["warn", "प्रस्तावित वन भूमि की KML नहीं जुड़ी है, नक्शे से जाँच नहीं हो सकती।"]);
   if (AP && A && Math.abs(AP - (A + NF)) > 0.01) out.push(["warn", "आवेदित क्षेत्र " + ha(AP) + " हे. ≠ वन भूमि + गैर-वन भूमि (" + ha(A + NF) + " हे.)।"]);
@@ -112,14 +125,13 @@ function tab(p, box, upd) {
     (docs.length ? '<button class="ghost" id="pv-reread"' + (state.busy ? " disabled" : "") + ' title="जुड़े हुए सब दस्तावेज़ फिर से पढ़ें">' + ico("refresh") + 'दोबारा पढ़ें</button>' : "") +
     '</div><p class="status" id="pv-msg" hidden></p></div>';
   if (state.review && state.review.id === p.id) h += reviewHTML(p);
-  h += '<div class="panel pv-head"><div class="pv-ids"><div><span class="label">Proposal No.</span><b dir="ltr">' + esc(val(p, "propNo") || "—") + '</b></div>' +
-    '<div><span class="label">Single Window No.</span><b dir="ltr">' + esc(val(p, "swNo") || "—") + '</b></div>' +
-    '<div><span class="label">श्रेणी</span><b>' + esc(val(p, "category") || "—") + '</b></div><div><span class="label">चरण</span><b>' + esc(stg ? stg[1] : "—") + '</b></div>' +
-    (val(p, "status") ? '<div><span class="label">Parivesh स्थिति</span><b>' + esc(val(p, "status")) + '</b></div>' : "") + '</div>' +
-    '<h2>' + esc(val(p, "propName") || p.name || "(नाम नहीं मिला)") + '</h2><p class="meta">' + esc(val(p, "agency") || "उपयोगकर्ता अभिकरण —") +
-    (val(p, "district") ? " · जिला " + esc(val(p, "district")) : "") + (val(p, "villages") ? " · ग्राम " + esc(val(p, "villages")) : "") +
-    (pv.at ? ' · दस्तावेज़ों से पढ़ा: ' + esc(fmt(pv.at)) : "") + '</p></div>';
-  const tiles = [["tree", "वन भूमि", val(p, "areaForest") ? ha(val(p, "areaForest")) + " हे." : "—", C.kml ? "KML: " + ha(C.kml) + " हे." : "KML नहीं"],
+  h += '<div class="panel pd-card"><div class="pd-title"><span>Proposal Details</span><span class="meta">' + esc(stg ? "चरण: " + stg[1] : "") + (pv.at ? ' · दस्तावेज़ों से पढ़ा: ' + esc(fmt(pv.at)) : "") + '</span></div><dl class="pd">' +
+    PD.map(([k, lab, t]) => { const f = fieldOf(p, k), v = f ? String(f.v) : "";
+      return '<dt>' + esc(lab) + ':</dt><dd class="' + (t === "id" ? "pd-id" : "") + '">' + (state.edit ? '<input data-pv="' + k + '"' + (t === "date" ? ' placeholder="YYYY-MM-DD या N/A"' : t === "approval" ? ' placeholder="Granted|2024-03-12"' : "") + ' value="' + esc(v) + '">'
+        : (v ? show(k, v) : '<span class="pv-miss">—</span>') + (f && f.src && !state.edit ? '<span class="pd-src" title="स्रोत: ' + esc(f.src) + '" tabindex="0">📄</span>' : "")) + '</dd>'; }).join("") + '</dl>' +
+    '<p class="meta pd-foot">📄 पर mouse ले जाएँ / tap करें: वो दस्तावेज़ जिससे मान लिया गया। खाली खाने ✎ “जानकारी बदलें” से भरें।</p></div>';
+  const AF = val(p, "areaForest") || val(p, "areaApplied");
+  const tiles = [["tree", "वन भूमि (Area)", AF ? ha(AF) + " हे." : "—", C.kml ? "KML: " + ha(C.kml) + " हे." : "KML नहीं"],
     ["grid", "कुल आवेदित क्षेत्र", val(p, "areaApplied") ? ha(val(p, "areaApplied")) + " हे." : "—", "गैर-वन: " + (val(p, "areaNonForest") ? ha(val(p, "areaNonForest")) + " हे." : "—")],
     ["sprout", "CA भूमि", val(p, "caArea") ? ha(val(p, "caArea")) + " हे." : "—", val(p, "caType") || "CA का प्रकार —"],
     ["audit", "काटे जाने वाले वृक्ष", val(p, "trees") ? num(val(p, "trees")).toLocaleString("en-IN") : "—", val(p, "legalStatus") || "वैधानिक स्थिति —"],
@@ -153,7 +165,7 @@ function reviewHTML(p) {
     '<p class="meta">' + R.newDocs + ' नए दस्तावेज़' + (R.layers ? ', ' + R.layers + ' नक्शे' : "") + (R.skipped ? ', ' + R.skipped + ' पहले से जुड़े' : "") + (R.scanned ? ' · ' + R.scanned + ' स्कैन PDF (टेक्स्ट नहीं' + (D.srv().ai ? ', “AI से प्रस्ताव पढ़ें” आज़माएँ' : "") + ')' : "") + '</p>' +
     (R.rows.length ? '<div class="tablewrap"><table class="reg"><thead><tr><th></th><th>जानकारी</th><th>अभी</th><th>दस्तावेज़ में मिला</th><th>स्रोत</th></tr></thead><tbody>' +
       R.rows.map((r, i) => { const st = r.k === "_stage", o = st ? stageName(r.old) : r.old, v = st ? stageName(r.v) : r.v;
-        return '<tr><td><input type="checkbox" data-rv="' + i + '"' + (r.on ? " checked" : "") + '></td><td>' + esc(st ? "चरण" : LABEL[r.k] || r.k) + '</td><td>' + (o ? esc(o) : '<span class="pv-miss">—</span>') + '</td><td><b>' + esc(v) + '</b>' +
+        return '<tr><td><input type="checkbox" data-rv="' + i + '"' + (r.on ? " checked" : "") + '></td><td>' + esc(st ? "चरण" : LABEL[r.k] || r.k) + '</td><td>' + (o ? (st ? esc(o) : show(r.k, o)) : '<span class="pv-miss">—</span>') + '</td><td><b>' + (st ? esc(v) : show(r.k, v)) + '</b>' +
         (r.old && r.old !== r.v ? ' <span class="pill mid">अलग</span>' : "") + '</td><td class="meta">' + esc(r.src) + '</td></tr>'; }).join("") + '</tbody></table></div>'
       : '<p class="meta">दस्तावेज़ों में कोई नई जानकारी नहीं मिली।' + (R.scanned ? " स्कैन PDF से जानकारी पढ़ने के लिए AI चाहिए, या ✎ से भरें।" : "") + '</p>') +
     '<div class="row" style="justify-content:flex-end;gap:8px"><button class="ghost" id="pv-cancel">रद्द करें</button><button class="primary" id="pv-apply">' + ico("check") + 'लागू करें</button></div></div>';
