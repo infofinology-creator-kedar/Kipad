@@ -507,3 +507,35 @@ table.reg.coupe input,table.reg.coupe select{min-width:86px;margin-bottom:4px}
 .rv-doing{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.rv-doing .dot{border-color:var(--accent);color:var(--accent)}
 .rv-body .row{margin-top:6px}
 .cmp-label{background:rgba(255,255,255,.85);border:0;box-shadow:none;font-weight:600;font-size:11px;padding:0 3px}
+
+/* Folder import (docimport.js) */
+.dimp-form input#dimp-path{font-family:ui-monospace,Consolas,monospace;font-size:.92rem}
+.dimp-recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.dimp-chip{font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--sunk);border:1px solid var(--line);color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.dimp-steps{margin:6px 0 10px 20px;line-height:1.7}
+.dimp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dimp-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;align-self:flex-start}
+.dimp-seg button{border:0;border-radius:0;background:var(--surface);padding:6px 12px;box-shadow:none}
+.dimp-seg button.on{background:var(--accent);color:#fff}
+.dimp-bar{align-items:center;gap:8px;margin:10px 0}
+.dimp-bar>button{flex:0 0 auto}
+.dimp-root-path{text-transform:none;letter-spacing:0;overflow-wrap:anywhere}
+.dimp-list{display:flex;flex-direction:column;gap:10px}
+.dimp-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface);transition:border-color .15s,background .15s}
+.dimp-row.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent-soft) 35%,var(--surface))}
+.dimp-row.done{opacity:.85;background:var(--good-soft);border-color:transparent}
+.dimp-sel input{width:20px;height:20px;margin-top:2px}
+.dimp-main{min-width:0}
+.dimp-main .row{margin-top:8px}
+.dimp-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+.dimp-name b{overflow-wrap:anywhere}
+.dimp-ic{font-size:1.15rem}
+.dimp-sum{margin:6px 0 0;display:flex;gap:6px;align-items:flex-start}
+.dimp-sum .ic{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
+.dimp-text{margin-top:8px}
+.dimp-text summary{cursor:pointer;font-size:.82rem;color:var(--muted)}
+.dimp-text pre{white-space:pre-wrap;word-break:break-word;max-height:240px;overflow:auto;background:var(--sunk);padding:10px;border-radius:10px;font-size:.8rem;margin:6px 0 0}
+.dimp-act button{padding:6px 10px}
+.dimp-row .status.bad{color:var(--bad)}
+.dimp-report{border-left:4px solid var(--good)}
+@media (max-width:640px){.dimp-row{grid-template-columns:auto 1fr}.dimp-act{grid-column:2}}

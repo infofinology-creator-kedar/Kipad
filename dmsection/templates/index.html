@@ -66,6 +66,7 @@
   <a href="#meet" data-v="meet">{{ icon("users") }}<span class="lbl">बैठक और कार्यवृत्त</span></a>
   <a href="#contacts" data-v="contacts">{{ icon("book") }}<span class="lbl">फ़ोन / पता डायरी</span></a>
   <div class="grp">अन्य</div>
+  <a href="#docs" data-v="docs">{{ icon("folder") }}<span class="lbl">फ़ोल्डर से आयात</span></a>
   <a href="#google" data-v="google">{{ icon("cal") }}<span class="lbl">कैलेंडर और बैकअप</span></a>
   <a href="#update" data-v="update">{{ icon("refresh") }}<span class="lbl">ऐप अपडेट</span><span class="n" id="n-update"></span></a>
   <a href="#guide" data-v="guide">{{ icon("tablet") }}<span class="lbl">iPad गाइड</span></a>
@@ -283,6 +284,7 @@
   <section class="view" id="v-fca" hidden><div id="fca-root"><div class="empty">लोड हो रहा है…</div></div></section>
   <section class="view" id="v-fra" hidden><div id="fra-root"></div></section>
   <section class="view" id="v-wp" hidden><div id="wp-root"></div></section>
+  <section class="view" id="v-docs" hidden><div id="docs-root"></div></section>
 
   <!-- APP UPDATE -->
   <section class="view" id="v-update" hidden>
@@ -357,5 +359,6 @@
 <script src="{{ url_for('static', filename='js/fca.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='js/fra.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='js/wp.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/docimport.js') }}?v={{ app_version }}"></script>
 </body>
 </html>

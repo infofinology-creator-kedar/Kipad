@@ -160,7 +160,7 @@ $("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+
 function subtabsHTML(group,active){return'<nav class="subtabs" aria-label="उप-विभाग">'+SUBTABS[group].map(t=>'<a href="#'+t[0]+'"'+(t[0]===active?' aria-current="page"':"")+'>'+ico(t[2])+'<span>'+t[1]+'</span></a>').join("")+'</nav>'}
 const HOOKS={render:[],dated:[],attn:[],route:[]};
 
-const VIEWS=["fca","fra","wp","update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
+const VIEWS=["fca","fra","wp","docs","update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
 function route(){const [h0,param]=location.hash.slice(1).split("/");const v=VIEWS.includes(h0)?h0:"home";
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav.side a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});

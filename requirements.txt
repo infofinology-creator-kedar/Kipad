@@ -2,3 +2,4 @@ Flask>=3.0,<4
 anthropic>=2.21
 waitress>=3.0
 truststore>=0.9  # use Windows certificate store for update downloads
+pypdf>=5  # read text from PDF letters (folder import)

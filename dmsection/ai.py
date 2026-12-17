@@ -3,8 +3,10 @@
 Credentials come from the environment (ANTHROPIC_API_KEY, or an `ant auth login` profile).
 The model is configurable with DM_CLAUDE_MODEL; set DM_AI=off to hide the AI features.
 """
+import base64
 import json
 import os
+import re
 
 import anthropic
 
@@ -155,3 +157,49 @@ def text_task(task, text):
     if task not in TEXT_TASKS:
         raise AIError("bad_task", "अज्ञात कार्य।", 400)
     return _ask(TEXT_TASKS[task] + "\n\n" + text)
+
+
+DOC_KINDS = ["inward", "fcp", "fra", "rti", "bill"]
+SEC_IDS = ["tech", "exp", "estab", "hc", "campa", "rev", "audit", "rti"]
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def classify_document(filename, text="", file_bytes=None, media_type=None):
+    """Read one office document (PDF / photo / extracted text) and say where it belongs in the app."""
+    instr = (
+        f"File name: {filename}\n"
+        "This document was found in the office's folder. Read it and reply with only a JSON object with string "
+        "fields:\n"
+        "kind: one of inward (any letter / correspondence received), fcp (Forest Conservation Act diversion "
+        "proposal: Stage-I/II, Parivesh, CA land, NPV), fra (Forest Rights Act claim or Section 3(2) work), "
+        "rti (Right to Information application or appeal), bill (bill / invoice for payment);\n"
+        "sec: the office section that should handle it, one of tech (FCA, FRA, working plan, inspections), "
+        "exp (bills, budget), estab (staff: pay, leave, transfer, pension), hc (general / head clerk), "
+        "campa (CAMPA works, APO), rev (forest offences, seizures), audit (audit paras), rti;\n"
+        "from: the sending office or person (Hindi if the letter is Hindi); lno: the letter number exactly as "
+        "written; ldate: the letter date as YYYY-MM-DD; subj: the subject (विषय) in one line; "
+        "summary: 1-2 lines in Hindi saying what is asked; due: a reply deadline as YYYY-MM-DD if the letter "
+        "gives one; propNo: an FCA / Parivesh proposal number if any (like FP/CG/...); applicant: the RTI "
+        "applicant; payee and amount (digits only) for a bill; claimant and village for an FRA claim.\n"
+        "Use an empty string for anything the document does not state. Never guess numbers or dates."
+    )
+    content = []
+    if file_bytes is not None and media_type:
+        data = base64.standard_b64encode(file_bytes).decode("ascii")
+        kind = "document" if media_type == "application/pdf" else "image"
+        content.append({"type": kind, "source": {"type": "base64", "media_type": media_type, "data": data}})
+    if text:
+        instr += "\n\nText taken from the file (may be partial, or typed in the legacy Kruti Dev font):\n" + text[:20000]
+    content.append({"type": "text", "text": instr})
+    keys = ["kind", "sec", "from", "lno", "ldate", "subj", "summary", "due", "propNo", "applicant", "payee",
+            "amount", "claimant", "village"]
+    out = _str_fields(_json(_ask(content, max_tokens=8000)), keys)
+    if out["kind"] not in DOC_KINDS:
+        out["kind"] = "inward"
+    if out["sec"] not in SEC_IDS:
+        out["sec"] = ""
+    for k in ("ldate", "due"):
+        if not ISO_DATE.match(out[k]):
+            out[k] = ""
+    out["amount"] = re.sub(r"[^0-9.]", "", out["amount"])
+    return out
