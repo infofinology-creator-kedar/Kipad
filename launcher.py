@@ -177,11 +177,22 @@ def restart_after(pid):
     return 0
 
 
+def ensure_requirements():
+    """After a manual ZIP copy, packages named in requirements.txt may be missing: install them once."""
+    import importlib.util
+    missing = [m for m in ("flask", "waitress", "anthropic", "truststore") if importlib.util.find_spec(m) is None]
+    if missing:
+        import updater
+        updater.log("Missing packages " + ", ".join(missing) + "; installing requirements")
+        updater.install_requirements()
+
+
 def launch(force_update=False):
     if port_open() and not our_app_running():
         notify(f"पोर्ट {PORT} पर कोई दूसरा प्रोग्राम चल रहा है।\n"
                f"DM_PORT सेटिंग में दूसरा पोर्ट (जैसे 5050) रखें, या वह प्रोग्राम बंद करें।")
         return 1
+    ensure_requirements()
     update_if_available(port_open(), force=force_update)
     if not port_open():
         start_server()
