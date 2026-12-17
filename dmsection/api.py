@@ -18,10 +18,12 @@ bp = Blueprint("api", __name__)
 KINDS = {
     "task", "letter", "note", "inward", "file", "rti", "court", "fc", "insp", "leave", "meet",
     "contacts", "bill", "estab", "campa", "por", "audit",
+    "fcp",  # FCA (Forest Conservation Act) project with conditions, money, timeline and map layers
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-MAX_ITEM_BYTES = 200_000
-ALLOWED_UPLOADS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".heif", ".doc", ".docx", ".xls", ".xlsx"}
+MAX_ITEM_BYTES = 1_500_000  # FCA projects carry simplified map geometry
+ALLOWED_UPLOADS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".heif", ".doc", ".docx", ".xls", ".xlsx",
+                   ".kml", ".kmz", ".geojson", ".json"}
 
 
 def _err(code, message, status):

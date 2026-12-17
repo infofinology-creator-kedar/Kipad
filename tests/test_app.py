@@ -241,3 +241,23 @@ def test_update_disabled_in_git_checkout(client, monkeypatch):
     setup_admin(client)
     monkeypatch.setattr(selfupdate.updater, "enabled", lambda: False)
     assert client.get("/api/update").get_json()["enabled"] is False
+
+
+def test_fca_project_with_map_layer(client):
+    setup_admin(client)
+    layer = {"id": "l1", "name": "proposal", "role": "proposal", "stats": {"areaHa": 114.97},
+             "geo": {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {},
+                     "geometry": {"type": "Polygon", "coordinates": [[[83.4, 21.9], [83.41, 21.9], [83.41, 21.91], [83.4, 21.9]]]}}]}}
+    body = {"kind": "fcp", "name": "बरौद OCM", "stage": "s1", "conditions": [{"id": "c1", "text": "CA राशि जमा", "status": "pend"}],
+            "fin": [], "timeline": [], "layers": [layer], "docs": []}
+    r = client.put("/api/items/p1", json=body, headers=H)
+    assert r.status_code == 200
+    item = client.get("/api/bootstrap").get_json()["items"][0]
+    assert item["kind"] == "fcp" and item["layers"][0]["geo"]["features"][0]["geometry"]["type"] == "Polygon"
+
+
+def test_kml_and_kmz_uploads_allowed(client):
+    setup_admin(client)
+    for name in ("naksha.kml", "naksha.kmz", "naksha.geojson"):
+        data = {"file": (io.BytesIO(b"<kml/>"), name)}
+        assert client.post("/api/upload", data=data, headers=H, content_type="multipart/form-data").status_code == 200

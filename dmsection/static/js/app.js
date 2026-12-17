@@ -141,14 +141,24 @@ function secOf(r){if(SECS.some(s=>s.id===r.sec))return r.sec;const t=((r.sec||""
 const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 const fyStart=()=>{const d=new Date();return(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1)+"-04-01"};
 $("#t-sec").innerHTML=SEC_OPTS.map(o=>'<option value="'+o[0]+'">'+(o[0]?o[1]:"— कोई नहीं —")+'</option>').join("");
-$("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+ico(s.icon)+'<span class="lbl">'+s.hi+'</span><span class="n" id="n-s-'+s.id+'"></span></a>').join("");
+/* Sub-areas of a section (only तकनीकी शाखा has them so far): FCA, FRA, Working Plan */
+const SUBTABS={tech:[["s-tech","अवलोकन","grid"],["fca","FCA – वन संरक्षण","tree"],["fra","FRA – वन अधिकार","users"],["wp","कार्य आयोजना","book"]]};
+$("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+ico(s.icon)+'<span class="lbl">'+s.hi+'</span><span class="n" id="n-s-'+s.id+'"></span></a>'+
+  (SUBTABS[s.id]?'<div class="subnav" data-group="'+s.id+'">'+SUBTABS[s.id].slice(1).map(t=>'<a href="#'+t[0]+'" data-v="'+t[0]+'">'+ico(t[2])+'<span class="lbl">'+t[1]+'</span><span class="n" id="n-'+t[0]+'"></span></a>').join("")+'</div>':"")).join("");
+function subtabsHTML(group,active){return'<nav class="subtabs" aria-label="उप-विभाग">'+SUBTABS[group].map(t=>'<a href="#'+t[0]+'"'+(t[0]===active?' aria-current="page"':"")+'>'+ico(t[2])+'<span>'+t[1]+'</span></a>').join("")+'</nav>'}
+const HOOKS={render:[],dated:[],attn:[],route:[]};
 
-const VIEWS=["update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+const VIEWS=["fca","fra","wp","update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
+function route(){const [h0,param]=location.hash.slice(1).split("/");const v=VIEWS.includes(h0)?h0:"home";
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav.side a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   const a=document.querySelector('nav.side a[data-v="'+v+'"]');$("#where").textContent=a?(a.querySelector(".lbl")||a).textContent.trim():(typeof REG!=="undefined"&&REG[v]?REG[v].title:"");
-  closeMenu();window.scrollTo(0,0)}
+  const grp=Object.keys(SUBTABS).find(g=>SUBTABS[g].some(t=>t[0]===v));
+  document.querySelectorAll(".subnav").forEach(n=>n.classList.toggle("open",n.dataset.group===grp));
+  if(grp){const p=document.querySelector('nav.side a[data-v="s-'+grp+'"]');if(p&&v!=="s-"+grp)p.classList.add("parent-open")}
+  document.querySelectorAll("nav.side a.parent-open").forEach(a=>{if(!grp||a.dataset.v!=="s-"+grp)a.classList.remove("parent-open")});
+  HOOKS.route.forEach(f=>{try{f(v,param?decodeURIComponent(param):"")}catch(e){console.error(e)}});
+  closeMenu();if(!param)window.scrollTo(0,0)}
 addEventListener("hashchange",route);
 document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
 function closeMenu(){$("#side").classList.remove("open");$("#menubtn").setAttribute("aria-expanded","false")}
@@ -557,7 +567,7 @@ function secKey(id){const td=isoToday();
    case"audit":return[pendOf("audit").filter(r=>r.status==="pend").length,"उत्तर बाकी कंडिकाएँ"];
    case"rti":return[pendOf("rti").length,"लंबित RTI"];}}
 function buildSecViews(){
-  $("#secviews").outerHTML=SECS.map(s=>'<section class="view" id="v-s-'+s.id+'" hidden>'+
+  $("#secviews").outerHTML=SECS.map(s=>'<section class="view" id="v-s-'+s.id+'" hidden>'+(SUBTABS[s.id]?subtabsHTML(s.id,"s-"+s.id):"")+
     '<div class="head"><div class="sechead"><span class="chip big c-'+s.id+'">'+ico(s.icon)+'</span><div><div class="label">'+esc(s.en)+'</div><h1>'+esc(s.hi)+'</h1><p class="sub">'+esc(s.work)+'</p></div></div><div class="actions"><button class="primary" data-secin="'+s.id+'">आवक दर्ज करें</button><button data-sectask="'+s.id+'">पत्र लिखें</button></div></div>'+
     '<div class="grid stats"><div class="panel stat"><span class="chip c-blue">'+ico("inbox")+'</span><b id="sx-'+s.id+'-inw">0</b><span>लंबित आवक</span></div><div class="panel stat alert" id="sx-'+s.id+'-latec"><span class="chip c-red">'+ico("clock")+'</span><b id="sx-'+s.id+'-late">0</b><span>7 दिन से ज़्यादा</span></div><div class="panel stat"><span class="chip c-green">'+ico("check")+'</span><b id="sx-'+s.id+'-t">0</b><span>लंबित कार्य</span></div><div class="panel stat"><span class="chip c-'+s.id+'">'+ico(s.icon)+'</span><b id="sx-'+s.id+'-k" style="font-size:1.5rem">0</b><span id="sx-'+s.id+'-kl"></span></div></div>'+
     (s.id==="hc"?'<div class="panel" style="margin-top:16px"><div class="label">सभी शाखाओं की स्थिति</div><div class="tablewrap"><table class="reg" style="min-width:520px"><thead><tr><th>शाखा</th><th>लंबित आवक</th><th>7+ दिन</th><th>लंबित कार्य</th><th>समय पार कार्य</th></tr></thead><tbody id="sx-hc-all"></tbody></table></div></div>':"")+
@@ -603,6 +613,7 @@ function datedItems(){const out=[];
   tasks().filter(t=>!t.done&&t.due).forEach(t=>out.push({d:t.due,label:t.title,where:"tasks",tag:"कार्य"}));
   const TAG={rti:"RTI",court:"कोर्ट / वि.स.",fc:"FC प्रकरण",meet:"बैठक"};
   for(const [k,c] of Object.entries(REG))if(c.due)of(k).forEach(r=>{const d=c.due(r);if(d)out.push({d,label:c.dueLabel(r),where:k,tag:TAG[k]||c.title})});
+  HOOKS.dated.forEach(f=>{try{out.push(...f())}catch(e){console.error(e)}});
   return out.sort((a,b)=>a.d.localeCompare(b.d))}
 
 /* ---------- calendar view ---------- */
@@ -632,6 +643,7 @@ function renderHome(){
   const up=D.filter(x=>x.d<=addDays(td,14)).slice(0,8);
   $("#d-upcoming").innerHTML=mode==="loading"?loading:up.length?up.map(x=>'<li><a class="t" href="#'+x.where+'" style="color:inherit;font-weight:400;text-decoration:none">'+esc(x.label)+'<span class="meta">'+esc(x.tag)+'</span></a>'+dueBadgeISO(x.d)+'</li>').join(""):'<li class="empty" style="display:block"><b>अगले 14 दिन में कोई तारीख नहीं</b>कार्य, RTI, पेशी या FC प्रतिवेदन की तारीखें यहाँ दिखेंगी।</li>';
   const at=[];for(const [k,c] of Object.entries(REG))if(c.attn)of(k).forEach(r=>{const m=c.attn(r);if(m)at.push([m,k])});
+  HOOKS.attn.forEach(f=>{try{at.push(...f())}catch(e){console.error(e)}});
   letters().filter(lateReply).forEach(l=>at.push(["जावक "+l.no+" का जवाब "+daysBetween(letterIso(l),td)+" दिन से नहीं आया","register"]));
   $("#d-attn").innerHTML=mode==="loading"?loading:at.length?at.slice(0,8).map(([m,k])=>'<li><span class="t">'+esc(m)+'</span><a class="pill high" href="#'+k+'" style="text-decoration:none">देखें</a></li>').join(""):'<li class="empty" style="display:block"><b>सब ठीक है</b>7 दिन से लंबित आवक, रुकी नस्ती और बिना जवाब के जावक पत्र यहाँ दिखेंगे।</li>';
   const L=letters().slice(0,5);
@@ -645,8 +657,14 @@ function renderHome(){
   ["rti","court","fc"].forEach(k=>setN(k,of(k).filter(r=>{const d=REG[k].due(r);return d&&d<=addDays(td,3)}).length));
 }
 function renderAll(){renderHome();renderTasks();renderRegister();renderNotes();Object.keys(REG).forEach(renderReg);fillPickers();renderCalList();renderSecs();
+  HOOKS.render.forEach(f=>{try{f()}catch(e){console.error(e)}});
   const bn=$("#bill-no");if(document.activeElement!==bn&&!editing.bill&&!$("#bill-payee").value)bn.value=nextNum("bill","no");
   const ni=$("#inward-no");if(document.activeElement!==ni&&!editing.inward&&!$("#inward-from").value&&!$("#inward-subj").value)ni.value=nextNum("inward","no");
   const rn=$("#rti-no");if(document.activeElement!==rn&&!editing.rti&&!$("#rti-applicant").value)rn.value=nextNum("rti","no")}
+window.DM={$,esc,fmt,dmyToIso,isoToday,addDays,daysBetween,uid,toast,say,api,put,del,of,items:()=>items,mode:()=>mode,
+  downloadFile,makeWord:makeGDoc,addTask,ico,rs,lines,dueBadgeISO,secName,subtabsHTML,HOOKS,route,renderAll,
+  openNote:o=>{noteId=null;setNote({...noteBlank(),...o});location.hash="note"},
+  openLetter:o=>{editingId=null;setForm(blankLetter(o));location.hash="letter"},
+  srv:()=>srv,user:()=>srv.user};
 capsChanged();route();renderAll();
 })();

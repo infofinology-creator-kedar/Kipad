@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-180.png') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Mukta:wght@400;500;600;700&family=Tiro+Devanagari+Hindi&family=Kalam:wght@400;700&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
 </head>
 <body data-office="{{ office_name }}" data-build="{{ app_version }}">
@@ -278,6 +279,11 @@
     </div>
   </section>
 
+  <!-- तकनीकी शाखा: FCA / FRA / Working Plan (rendered by fca.js) -->
+  <section class="view" id="v-fca" hidden><div id="fca-root"><div class="empty">लोड हो रहा है…</div></div></section>
+  <section class="view" id="v-fra" hidden><div id="fra-root"></div></section>
+  <section class="view" id="v-wp" hidden><div id="wp-root"></div></section>
+
   <!-- APP UPDATE -->
   <section class="view" id="v-update" hidden>
     <div class="head"><div><h1>ऐप अपडेट</h1><p class="sub">Claude के chat में करवाए बदलाव GitHub पर आते हैं। यह बटन उन्हें इस ऐप में लगा देता है। आपका डेटा (रजिस्टर, पत्र, संलग्न फ़ाइलें) अपडेट में कभी नहीं बदलता।</p></div></div>
@@ -337,6 +343,8 @@
 </main>
 </div>
 <div class="toast" id="toast" hidden></div>
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/fca.js') }}?v={{ app_version }}"></script>
 </body>
 </html>
