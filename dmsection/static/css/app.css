@@ -456,3 +456,5 @@ table.reg tfoot th{border-top:2px solid var(--line);padding:8px}
 .planned b{font-family:var(--f-head);font-size:1.1rem}
 .leaflet-container{font-family:var(--f-ui)}
 .regtools .filters select{width:auto;flex:0 1 220px}
+
+.upd-steps{margin:4px 0 0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px}

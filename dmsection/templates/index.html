@@ -297,6 +297,15 @@
       </div>
       <p class="meta" id="upd-note"></p>
     </div>
+    <div class="panel upd-panel" id="upd-zip" style="margin-top:16px">
+      <div class="label">{{ icon("folder") }}अपने-आप न हो तो: ZIP फ़ाइल से अपडेट</div>
+      <p class="sub">अगर ऊपर “GitHub से जाँच नहीं हो पाई” आए, तो ब्राउज़र से नया version डाउनलोड करके यहाँ दें।</p>
+      <ol class="upd-steps">
+        <li><a class="btn sm" id="upd-zip-link" href="https://codeload.github.com/infofinology-creator-kedar/Kipad/zip/refs/heads/claude/zen-davinci-53014u" target="_blank" rel="noopener">{{ icon("send") }}GitHub से नया version (ZIP) डाउनलोड करें</a></li>
+        <li><label class="btn sm primary" for="upd-zip-file">{{ icon("refresh") }}डाउनलोड हुई ZIP चुनें और अपडेट करें</label><input type="file" id="upd-zip-file" accept=".zip,application/zip" hidden></li>
+      </ol>
+      <p class="status" id="upd-zip-msg" hidden></p>
+    </div>
   </section>
 
   <!-- GUIDE -->

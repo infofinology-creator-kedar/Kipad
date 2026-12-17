@@ -1,4 +1,5 @@
 import io
+import zipfile
 import re
 
 import pytest
@@ -193,7 +194,7 @@ def upd(monkeypatch):
     monkeypatch.setattr(selfupdate.updater, "enabled", lambda: True)
     monkeypatch.setattr(selfupdate.updater, "current_version", lambda: "a" * 40)
     monkeypatch.setattr(selfupdate.updater, "latest_version", lambda timeout=6: NEW)
-    monkeypatch.setattr(selfupdate.updater, "apply", lambda sha: calls["apply"].append(sha) or False)
+    monkeypatch.setattr(selfupdate.updater, "apply", lambda sha, data=None: calls["apply"].append(sha) or False)
     monkeypatch.setattr(selfupdate.updater, "log", lambda m: None)
     monkeypatch.setattr(selfupdate, "_restart_later", lambda: calls.__setitem__("restart", calls["restart"] + 1))
     return calls
@@ -261,3 +262,18 @@ def test_kml_and_kmz_uploads_allowed(client):
     for name in ("naksha.kml", "naksha.kmz", "naksha.geojson"):
         data = {"file": (io.BytesIO(b"<kml/>"), name)}
         assert client.post("/api/upload", data=data, headers=H, content_type="multipart/form-data").status_code == 200
+
+
+def test_update_from_uploaded_zip(app, upd, monkeypatch):
+    monkeypatch.setattr(selfupdate, "_is_git_checkout", lambda: False)
+    c = setup_admin(app.test_client())
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.comment = NEW.encode()
+        z.writestr("Kipad-x/launcher.py", "x")
+    r = c.post("/api/update/upload", data={"file": (io.BytesIO(buf.getvalue()), "Kipad.zip")}, headers=H,
+               content_type="multipart/form-data")
+    assert r.status_code == 200 and r.get_json()["version"] == NEW[:7] and upd["apply"] == [NEW]
+    bad = c.post("/api/update/upload", data={"file": (io.BytesIO(b"not a zip"), "x.zip")}, headers=H,
+                 content_type="multipart/form-data")
+    assert bad.status_code == 400

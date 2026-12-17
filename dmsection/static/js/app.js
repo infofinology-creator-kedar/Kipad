@@ -66,6 +66,7 @@ function buildCheck(build){
   const go=$("#upd-banner-go");go.textContent="पेज दोबारा लोड करें";go.href="#";go.onclick=e=>{e.preventDefault();location.reload()}}
 function renderUpdate(st){
   updState=st;const msg=$("#upd-msg"),btn=$("#upd-apply");updConfirm=false;btn.textContent="अभी अपडेट करें";
+  if(st.zipUrl&&st.zipUrl.startsWith("https://codeload.github.com/"))$("#upd-zip-link").href=st.zipUrl;
   $("#upd-current").textContent=st.current||"—";$("#upd-latest").textContent=st.latest||"—";
   const n=$("#n-update");n.textContent=st.available?"1":"";
   if(!newBuildShown)$("#upd-banner").hidden=!(st.available&&st.canApply);
@@ -76,6 +77,17 @@ function renderUpdate(st){
   else if(st.available){msg.className="status note-box";msg.textContent=st.canApply?"नया version उपलब्ध है। “अभी अपडेट करें” दबाएँ।":"नया version उपलब्ध है। व्यवस्थापक (admin) से अपडेट करवाएँ।"}
   else{msg.className="status ok-box";msg.textContent="ऐप सबसे नए version पर है।"}
   $("#upd-note").textContent=st.enabled&&st.canRestart===false?"यह सर्वर serve.py से नहीं चल रहा, इसलिए अपडेट के बाद उसे खुद दोबारा चालू करना होगा।":"अपडेट में 10–30 सेकंड लगते हैं। उस दौरान सभी साथियों के लिए ऐप कुछ पल रुकेगा, फिर अपने-आप चलने लगेगा।"}
+async function waitForNewBuild(msg){
+  await new Promise(res=>setTimeout(res,3000));
+  for(let i=0;i<45;i++){try{const st=await api("/api/update");if(st.build&&st.build!==PAGE_BUILD){msg.textContent="हो गया! नया version खुल रहा है…";setTimeout(()=>location.reload(),800);return}}catch(err){}
+    await new Promise(res=>setTimeout(res,2000))}
+  msg.className="status note-box";msg.textContent="सर्वर अभी वापस नहीं आया। डेस्कटॉप शॉर्टकट से ऐप खोलें।"}
+$("#upd-zip-file").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const msg=$("#upd-zip-msg");
+  if(!(srv.user&&srv.user.isAdmin)){say(msg,"ऐप अपडेट सिर्फ़ व्यवस्थापक कर सकते हैं।");return}
+  say(msg,"“"+f.name+"” से अपडेट हो रहा है…");const fd=new FormData();fd.append("file",f);
+  let r;try{r=await api("/api/update/upload",{method:"POST",body:fd})}catch(err){msg.className="status note-box";msg.textContent=err.message||"अपडेट नहीं लग पाया।";return}
+  if(!r.restarting){msg.className="status note-box";msg.textContent=r.message;return}
+  msg.textContent="अपडेट लग गया ("+r.version+")। ऐप दोबारा शुरू हो रहा है…";await waitForNewBuild(msg)});
 async function checkUpdate(){try{renderUpdate(await api("/api/update"))}catch(e){$("#upd-msg").textContent="अपडेट की जाँच नहीं हो पाई: "+(e.message||"")}}
 $("#upd-check").onclick=async e=>{const b=e.currentTarget;b.disabled=true;$("#upd-msg").textContent="जाँच हो रही है…";await checkUpdate();b.disabled=false};
 $("#upd-apply").onclick=async e=>{const btn=e.currentTarget;

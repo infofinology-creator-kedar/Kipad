@@ -12,6 +12,8 @@ Settings (environment variables):
 import io
 import os
 import re
+import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -52,14 +54,87 @@ def current_version():
         return ""
 
 
-def latest_version(timeout=6):
-    req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/commits/{BRANCH}",
-                                 headers={**UA, "Accept": "application/vnd.github.sha"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        sha = r.read().decode("ascii", "replace").strip()
-    if not SHA_RE.match(sha):
-        raise RuntimeError("unexpected answer from GitHub")
-    return sha
+def _short(e):
+    """A short Hindi reason for a network failure."""
+    r = getattr(e, "reason", e)
+    text = str(r)
+    if isinstance(e, urllib.error.HTTPError):
+        return {403: "GitHub ने मना किया (403, थोड़ी देर बाद)", 404: "GitHub पर branch नहीं मिली (404)",
+                407: "प्रॉक्सी लॉगिन माँग रहा है (407)", 429: "बहुत ज़्यादा जाँच (429)"}.get(e.code, f"HTTP {e.code}")
+    if isinstance(r, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in text:
+        return "SSL प्रमाणपत्र की जाँच विफल (एंटीवायरस/प्रॉक्सी HTTPS जाँच?)"
+    if isinstance(r, (socket.timeout, TimeoutError)) or "timed out" in text:
+        return "समय सीमा समाप्त (इंटरनेट धीमा या बंद)"
+    if isinstance(r, socket.gaierror) or "getaddrinfo" in text or "Name or service" in text:
+        return "सर्वर का पता नहीं मिला (DNS / इंटरनेट बंद)"
+    if "refused" in text.lower() or "10061" in text:
+        return "कनेक्शन अस्वीकार (फ़ायरवॉल / प्रॉक्सी)"
+    return text[:140] or e.__class__.__name__
+
+
+def _contexts():
+    """TLS settings to try: the operating system's own certificate check first (works behind
+    antivirus or office HTTPS inspection on Windows), then Python's default, then certifi."""
+    out = []
+    try:
+        import truststore
+        out.append(("system", truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)))
+    except Exception:
+        pass
+    out.append(("default", None))
+    try:
+        import certifi
+        out.append(("certifi", ssl.create_default_context(cafile=certifi.where())))
+    except Exception:
+        pass
+    return out
+
+
+def _fetch(url, headers, timeout):
+    """GET url, trying the system proxy settings and a direct connection with each TLS setting."""
+    errors = []
+    for direct in (False, True):
+        for name, ctx in _contexts():
+            handlers = [urllib.request.HTTPSHandler(context=ctx)] if ctx else []
+            if direct:
+                handlers.append(urllib.request.ProxyHandler({}))
+            try:
+                with urllib.request.build_opener(*handlers).open(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+                    return r.read()
+            except urllib.error.HTTPError as e:
+                raise RuntimeError(_short(e))  # the server answered; another route will not help
+            except Exception as e:
+                errors.append(_short(e))
+    uniq = list(dict.fromkeys(errors))
+    raise RuntimeError("; ".join(uniq[:2]))
+
+
+_archive = {}  # sha -> zip bytes fetched while checking, reused by apply()
+
+
+def latest_version(timeout=8):
+    """Newest commit id of the branch. Asks api.github.com; if that is blocked or fails, reads the id
+    from the branch archive on codeload.github.com (GitHub stores it as the zip comment)."""
+    errs = []
+    try:
+        sha = _fetch(f"https://api.github.com/repos/{REPO}/commits/{BRANCH}",
+                     {**UA, "Accept": "application/vnd.github.sha"}, timeout).decode("ascii", "replace").strip()
+        if SHA_RE.match(sha):
+            return sha
+        errs.append("api.github.com: अप्रत्याशित जवाब")
+    except Exception as e:
+        errs.append(f"api.github.com: {e}")
+    try:
+        data = _fetch(f"https://codeload.github.com/{REPO}/zip/refs/heads/{BRANCH}", UA, max(timeout, 30))
+        sha = zipfile.ZipFile(io.BytesIO(data)).comment.decode("ascii", "replace").strip()
+        if SHA_RE.match(sha):
+            _archive.clear()
+            _archive[sha] = data
+            return sha
+        errs.append("codeload.github.com: अप्रत्याशित जवाब")
+    except Exception as e:
+        errs.append(f"codeload.github.com: {e}")
+    raise RuntimeError(" | ".join(errs))
 
 
 def available():
@@ -75,9 +150,9 @@ def available():
 
 
 def _download(sha, timeout=60):
-    req = urllib.request.Request(f"https://codeload.github.com/{REPO}/zip/{sha}", headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    if sha in _archive:
+        return _archive[sha]
+    return _fetch(f"https://codeload.github.com/{REPO}/zip/{sha}", UA, timeout)
 
 
 def _safe_parts(name):

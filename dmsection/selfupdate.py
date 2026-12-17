@@ -10,7 +10,11 @@ import sys
 import threading
 import time
 
-from flask import Blueprint, current_app, g, jsonify
+import hashlib
+import io
+import zipfile
+
+from flask import Blueprint, current_app, g, jsonify, request
 
 from .auth import login_required
 
@@ -35,7 +39,8 @@ def _latest(fresh=False):
             try:
                 _cache.update(latest=updater.latest_version(), error=None)
             except Exception as e:
-                _cache.update(error=str(e)[:200])
+                _cache.update(error=str(e)[:400])
+                updater.log(f"Update check failed: {e}")
             _cache["at"] = time.time()
         return _cache["latest"], _cache["error"]
 
@@ -54,10 +59,11 @@ def _status(fresh=False):
         "current": current[:7] or "पुराना",
         "latest": (latest or "")[:7],
         "available": bool(latest and latest != current),
-        "error": "GitHub से जाँच नहीं हो पाई (इंटरनेट?)" if error and not latest else None,
+        "error": ("GitHub से जाँच नहीं हो पाई। कारण: " + error) if error and not latest else None,
         "canApply": bool(g.user["is_admin"]),
         "canRestart": bool(current_app.config.get("SELF_RESTART")),
         "build": current_app.config.get("BUILD_ID"),
+        "zipUrl": f"https://codeload.github.com/{updater.REPO}/zip/refs/heads/{updater.BRANCH}",
     }
 
 
@@ -105,4 +111,48 @@ def apply():
         _restart_later()
         return jsonify(ok=True, restarting=True, version=latest[:7])
     return jsonify(ok=True, restarting=False, version=latest[:7],
+                   message="नया कोड लग गया। बदलाव देखने के लिए सर्वर बंद करके दोबारा चालू करें।")
+
+
+def _is_git_checkout():
+    return os.path.exists(os.path.join(ROOT, ".git"))
+
+
+@bp.post("/api/update/upload")
+@login_required
+def apply_zip():
+    """Update from a ZIP the admin downloaded in the browser (for offices where this server
+    cannot reach GitHub but the browser can)."""
+    if not g.user["is_admin"]:
+        return jsonify(error="forbidden", message="ऐप अपडेट सिर्फ़ व्यवस्थापक कर सकते हैं।"), 403
+    if updater is None or _is_git_checkout():
+        return jsonify(error="disabled", message="यह डेवलपर (git) फ़ोल्डर है, यहाँ अपडेट git से होता है।"), 400
+    f = request.files.get("file")
+    if f is None:
+        return jsonify(error="no_file", message="ZIP फ़ाइल नहीं मिली।"), 400
+    data = f.read()
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        sha = z.comment.decode("ascii", "replace").strip()  # GitHub archives carry the commit id here
+        if not updater.SHA_RE.match(sha):
+            marker = [n for n in z.namelist() if n.endswith("/.dm-version")]
+            sha = z.read(marker[0]).decode("ascii", "replace").strip() if marker else ""
+        if not updater.SHA_RE.match(sha):
+            sha = hashlib.sha1(data).hexdigest()
+    except zipfile.BadZipFile:
+        return jsonify(error="bad_zip", message="यह ZIP फ़ाइल नहीं है।"), 400
+    try:
+        reqs_changed = updater.apply(sha, data)
+        if reqs_changed and not updater.install_requirements():
+            return jsonify(error="pip", message="नया कोड लग गया पर ज़रूरी पैकेज install नहीं हुए। update-log.txt देखें।"), 500
+    except Exception as e:
+        updater.log(f"Update from uploaded ZIP failed: {e}")
+        return jsonify(error="failed", message="अपडेट नहीं लग पाया: " + str(e)[:200]), 400
+    updater.log(f"Update applied from an uploaded ZIP ({sha[:7]}) by {g.user['username']}")
+    with _lock:
+        _cache.update(at=0.0)
+    if current_app.config.get("SELF_RESTART"):
+        _restart_later()
+        return jsonify(ok=True, restarting=True, version=sha[:7])
+    return jsonify(ok=True, restarting=False, version=sha[:7],
                    message="नया कोड लग गया। बदलाव देखने के लिए सर्वर बंद करके दोबारा चालू करें।")
