@@ -576,5 +576,5 @@ D.HOOKS.attn.push(() => projects().filter(active).filter(p => (p.conditions || [
 D.route();
 // Shared with fra.js (and handy in the console)
 window.FCA = { analyse, parseKML, parseGeoJSON, readGeoFile, ringArea, overlapHa, toGeo, geoPolys, svgPreview, latlon, dms, openRing,
-  projects, portalOf, PORTAL, ROLES };
+  projects, portalOf, PORTAL, ROLES, STAGES, CATS };
 })();

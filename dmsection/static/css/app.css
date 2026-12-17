@@ -539,3 +539,9 @@ table.reg.coupe input,table.reg.coupe select{min-width:86px;margin-bottom:4px}
 .dimp-row .status.bad{color:var(--bad)}
 .dimp-report{border-left:4px solid var(--good)}
 @media (max-width:640px){.dimp-row{grid-template-columns:auto 1fr}.dimp-act{grid-column:2}}
+.dimp-mode{margin-bottom:12px;flex-wrap:wrap}
+.dimp-files{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto}
+.dimp-files li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:.85rem;padding:4px 8px;border-radius:8px;background:var(--sunk)}
+.dimp-files li span:first-child{overflow-wrap:anywhere;flex:1 1 240px}
+.dimp-files li.dup{opacity:.6}
+.dimp-files select{font-size:.8rem;padding:2px 6px;flex:0 1 200px}

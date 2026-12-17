@@ -28,6 +28,7 @@ DOC_EXT = {".pdf", ".docx", ".doc", ".xlsx", ".xls", ".csv", ".txt", ".jpg", ".j
            ".kml", ".kmz", ".geojson"}
 GEO_EXT = {".kml", ".kmz", ".geojson"}
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}
+NO_TEXT_EXT = {".doc", ".xls", *IMAGE_TYPES}
 MAX_FILES = 400
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_AI_BYTES = 15 * 1024 * 1024
@@ -290,6 +291,71 @@ def guess(name, text):
     return out
 
 
+CAT_WORDS = {
+    "mining": ["mining", "coal", "mine", "open cast", "opencast", "ocp", "bauxite", "limestone", "iron ore", "खनन", "खदान", "कोयला"],
+    "road": ["road", "highway", "nh-", "bypass", "pmgsy", "सड़क", "मार्ग"],
+    "rail": ["railway", "rail line", "railway line", "रेल"],
+    "irrigation": ["irrigation", "dam", "canal", "reservoir", "barrage", "anicut", "सिंचाई", "बाँध", "बांध", "नहर", "जलाशय"],
+    "power": ["transmission", "kv line", "power line", "substation", "पारेषण", "विद्युत"],
+    "pipeline": ["pipeline", "gas pipe", "पाइपलाइन"],
+    "water": ["drinking water", "water supply", "पेयजल"],
+    "ofc": ["optical fibre", "optical fiber", "ofc"],
+    "industry": ["industry", "industrial", "steel plant", "cement plant", "thermal power", "उद्योग"],
+    "defence": ["defence", "defense", "रक्षा"],
+}
+
+
+def _first(patterns, text, flags=re.I):
+    for pat in patterns:
+        m = re.search(pat, text, flags)
+        if m:
+            v = re.sub(r"\s+", " ", m.group(1)).strip(" .,:;-|")
+            if v:
+                return v
+    return ""
+
+
+def _most_common(pattern, text):
+    found = re.findall(pattern, text)
+    return max(set(found), key=found.count) if found else ""
+
+
+def case_fields(folder, files):
+    """Pull the main FCA case details out of every document in one case folder."""
+    names = folder + "\n" + "\n".join(f.get("rel", "") for f in files)
+    texts = "\n".join(f.get("text", "") for f in files if not f.get("kruti"))
+    hay = (names.replace("-", "/") + "\n" + texts).translate(DEV_DIGITS)
+    out = {"propNo": _most_common(r"\bFP/[A-Z]{2}/[A-Z]{2,10}/\d{3,9}/\d{4}\b", hay),
+           "swNo": _most_common(r"\bSW/\d{3,9}/\d{4}\b", hay),
+           "moefNo": _most_common(r"\b\d{1,2}-\d{1,5}/\d{4}-FC\b", texts)}
+    out["agency"] = _first([r"name of (?:the )?user agency\s*[:\-–|]?\s*([^\n|]{3,120})",
+                            r"user agency(?: name)?\s*[:\-–|]\s*([^\n|]{3,120})",
+                            r"उपयोगकर्ता अभिकरण(?: का नाम)?\s*[:\-–|]\s*([^\n|]{3,120})"], texts)
+    out["areaForest"] = _first([r"(?:forest land|area of forest|वन भूमि|वनभूमि)[^\n]{0,90}?(?:\(in ha\.?\)|\(ha\.?\)|\(हे\.?\)|\(हेक्टेयर में\)|in hectares?)\s*[:\-–|]?\s*(\d{1,5}(?:\.\d{1,4})?)",
+                                r"(?:forest land|area of forest|वन भूमि|वनभूमि)[^\n]{0,90}?(\d{1,5}(?:\.\d{1,4})?)\s*(?:ha\b|hectares?|हे\.?|हेक्टेयर)"],
+                               texts.translate(DEV_DIGITS))
+    out["villages"] = _first([r"(?:name of (?:the )?village(?:\(s\)|s)?|villages?(?:\(s\))?)\s*[:\-–|]\s*([^\n|]{2,150})",
+                              r"(?:ग्राम(?:ों)?(?: का नाम)?)\s*[:\-–|]\s*([^\n|]{2,150})"], texts)
+    out["range"] = _first([r"(?:forest range|range)\s*[:\-–|]\s*([^\n|]{2,60})", r"परिक्षेत्र\s*[:\-–|]\s*([^\n|]{2,60})"], texts)
+    low = (folder + " " + texts[:200000]).lower()
+    scores = {k: sum(low.count(w) for w in ws) for k, ws in CAT_WORDS.items()}
+    best = max(scores, key=scores.get)
+    out["cat"] = best if scores[best] else "other"
+    nlow = names.lower()
+    if re.search(r"stage[\s_-]*(?:ii|2)\b|final approval|अंतिम स्वीकृति", nlow) or re.search(r"(?:stage[\s-]*ii|final)\s+approval\s+(?:is|has been)\s+(?:hereby\s+)?(?:accorded|granted)", low):
+        out["stage"], out["stageWhy"] = "s2", "Stage-II / अंतिम स्वीकृति का दस्तावेज़ मिला"
+    elif re.search(r"stage[\s_-]*(?:i|1)\b|in[\s_-]*principle|सैद्धांतिक", nlow) or re.search(r"(?:stage[\s-]*i|in[\s-]*principle)\s+approval\s+(?:is|has been)\s+(?:hereby\s+)?(?:accorded|granted)", low):
+        out["stage"], out["stageWhy"] = "s1", "Stage-I / सैद्धांतिक स्वीकृति का दस्तावेज़ मिला"
+    elif re.search(r"part[\s_-]*(?:ii|2)\b|site inspection|स्थल निरीक्षण", nlow):
+        out["stage"], out["stageWhy"] = "dfo", "Part-II / स्थल निरीक्षण का दस्तावेज़ मिला"
+    else:
+        out["stage"], out["stageWhy"] = "draft", ""
+    name = re.sub(r"FP[/_\-][A-Z]{2}[/_\-][A-Z]{2,10}[/_\-]\d{3,9}[/_\-]\d{4}", "", folder, flags=re.I)
+    name = re.sub(r"\bSW[/_\-]\d{3,9}[/_\-]\d{4}\b", "", name, flags=re.I)
+    out["name"] = re.sub(r"^[\s_\-.,()0-9]+|[\s_\-.,(]+$", "", re.sub(r"[_]+", " ", name)).strip() or out["agency"] or folder
+    return out
+
+
 def _sha1(path):
     h = hashlib.sha1()
     with open(path, "rb") as f:
@@ -311,7 +377,7 @@ def describe(path, root):
     info["hash"] = _sha1(path)
     info["kruti"] = bool(text) and sum(text.count(k) for k in KRUTI_MARKS) >= 2
     info["scanned"] = info["ext"] == ".pdf" and len(text) < 40 and not problem
-    info["noText"] = not text and info["ext"] in (".doc", ".xls") | set(IMAGE_TYPES)
+    info["noText"] = not text and info["ext"] in NO_TEXT_EXT
     info["problem"] = problem
     info["text"] = text
     info["guess"] = guess(name, "" if info["kruti"] else text)
@@ -365,14 +431,53 @@ def scan():
                 break
             try:
                 files.append(describe(p, root))
-            except OSError:
+            except Exception:  # one odd file must not stop the whole folder
+                current_app.logger.exception("folder import: could not read %s", p)
                 files.append({"path": p, "rel": os.path.relpath(p, root), "name": os.path.basename(p), "ext": "",
                               "size": 0, "mtime": "", "problem": "read_error", "text": "", "hash": "",
                               "guess": guess(os.path.basename(p), "")})
     except PermissionError:
         return _err("denied", "इस फ़ोल्डर को पढ़ने की अनुमति नहीं है।", 403)
-    return jsonify(root=root, isFile=os.path.isfile(root), files=files, more=more, ai=ai.enabled(),
-                   seconds=round(time.time() - started, 1))
+    out = dict(root=root, isFile=os.path.isfile(root), files=files, more=more, ai=ai.enabled(),
+               seconds=round(time.time() - started, 1))
+    if body.get("case"):
+        out["case"] = case_fields(os.path.basename(root.rstrip("\\/")), files)
+    return jsonify(out)
+
+
+@bp.post("/api/docs/cases")
+@login_required
+def list_cases():
+    """List the sub-folders of a folder: each one is taken as one FCA case."""
+    if not _admin():
+        return _err("forbidden", "फ़ोल्डर से आयात सिर्फ़ व्यवस्थापक (admin) कर सकते हैं।", 403)
+    root = _clean_path((request.get_json(silent=True) or {}).get("path"))
+    if not root:
+        return _err("empty", "फ़ोल्डर का पता लिखें।")
+    if not os.path.isdir(root):
+        return _err("not_found", "यह फ़ोल्डर सर्वर कंप्यूटर पर नहीं मिला: " + root
+                    + "। पता उसी कंप्यूटर का होना चाहिए जिस पर ऐप चल रहा है।", 404)
+    cases, loose = [], 0
+    try:
+        entries = sorted(os.scandir(root), key=lambda e: e.name.lower())
+    except PermissionError:
+        return _err("denied", "इस फ़ोल्डर को पढ़ने की अनुमति नहीं है।", 403)
+    for e in entries:
+        try:
+            if e.is_dir() and not e.name.startswith(".") and e.name.lower() not in SKIP_DIRS:
+                n = size = 0
+                for p in _walk(e.path, True):
+                    n += 1
+                    try:
+                        size += os.path.getsize(p)
+                    except OSError:
+                        pass
+                cases.append({"name": e.name, "path": e.path, "files": n, "size": size})
+            elif e.is_file() and os.path.splitext(e.name)[1].lower() in DOC_EXT and not e.name.startswith(("~$", ".")):
+                loose += 1
+        except OSError:
+            continue
+    return jsonify(root=root, cases=cases, loose=loose)
 
 
 @bp.post("/api/docs/ai")

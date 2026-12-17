@@ -126,3 +126,62 @@ def test_ai_read_needs_ai(client, folder):
     setup_admin(client)
     r = client.post("/api/docs/ai", headers=H, json={"root": str(folder), "path": str(folder / "bill.pdf")})
     assert r.status_code == 503
+
+
+def test_files_without_text_do_not_break_the_scan(client, tmp_path):
+    """Regression: a photo, an old .doc or a scanned PDF (no text) used to give 'सर्वर त्रुटि (500)'."""
+    setup_admin(client)
+    d = tmp_path / "mixed"
+    d.mkdir()
+    (d / "photo.jpg").write_bytes(b"\xff\xd8\xff\xe0" + b"0" * 100)
+    (d / "old.doc").write_bytes(b"\xd0\xcf\x11\xe0" + b"0" * 100)
+    make_pdf(d / "scan.pdf", [])
+    (d / "broken.pdf").write_bytes(b"%PDF-1.4 not really")
+    r = scan(client, d)
+    assert r.status_code == 200, r.get_json()
+    files = {f["name"]: f for f in r.get_json()["files"]}
+    assert files["photo.jpg"]["noText"] and files["old.doc"]["noText"]
+    assert files["scan.pdf"]["scanned"]
+    assert len(files) == 4
+
+
+def make_case(d, folder, form_lines, extra=()):
+    c = d / folder
+    c.mkdir(parents=True)
+    make_pdf(c / "Form-A.pdf", form_lines)
+    for name in extra:
+        if name.endswith(".kml"):
+            (c / name).write_text('<kml><Placemark><Polygon><outerBoundaryIs><LinearRing><coordinates>83.3,21.9 83.31,21.9 '
+                                  '83.31,21.91 83.3,21.9</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></kml>')
+        else:
+            make_pdf(c / name, ["Letter"])
+    return c
+
+
+def test_case_folders(client, tmp_path):
+    setup_admin(client)
+    root = tmp_path / "Parivesh 2.0"
+    make_case(root, "FP-CG-MIN-452117-2023 Baroud OCP", [
+        "Proposal No. FP/CG/MIN/452117/2023  Single Window No. SW/123456/2023",
+        "Name of the User Agency: South Eastern Coalfields Limited",
+        "Area of forest land proposed for diversion (in ha.): 125.36",
+        "Name of Village(s): Baroud, Jampali", "Category: Mining of coal (open cast)"],
+        ["Stage-I Approval.pdf", "CA land.kml"])
+    make_case(root, "Kharsia Road", ["Proposal No. FP/CG/ROAD/500321/2024", "User Agency: PWD Raigarh",
+                                     "Widening of road, forest land 3.2 ha"])
+    (root / "readme.txt").write_text("x")
+    r = client.post("/api/docs/cases", headers=H, json={"path": str(root)})
+    assert r.status_code == 200
+    body = r.get_json()
+    assert [c["name"] for c in body["cases"]] == ["FP-CG-MIN-452117-2023 Baroud OCP", "Kharsia Road"]
+    assert body["cases"][0]["files"] == 3 and body["loose"] == 1
+    one = client.post("/api/docs/scan", headers=H, json={"path": body["cases"][0]["path"], "recursive": True, "case": True}).get_json()["case"]
+    assert one["propNo"] == "FP/CG/MIN/452117/2023" and one["swNo"] == "SW/123456/2023"
+    assert one["agency"] == "South Eastern Coalfields Limited"
+    assert one["areaForest"] == "125.36" and one["villages"] == "Baroud, Jampali"
+    assert one["cat"] == "mining" and one["stage"] == "s1"
+    assert one["name"] == "Baroud OCP"
+    two = client.post("/api/docs/scan", headers=H, json={"path": body["cases"][1]["path"], "recursive": True, "case": True}).get_json()["case"]
+    assert two["propNo"] == "FP/CG/ROAD/500321/2024" and two["cat"] == "road" and two["areaForest"] == "3.2"
+    assert two["agency"] == "PWD Raigarh" and two["stage"] == "draft" and two["name"] == "Kharsia Road"
+    assert client.post("/api/docs/cases", headers=H, json={"path": str(root / "nope")}).status_code == 404
