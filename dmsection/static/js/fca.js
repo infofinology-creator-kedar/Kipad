@@ -33,6 +33,18 @@ const FIN_HEADS = [["npv", "NPV (शुद्ध वर्तमान मूल
   ["cat", "जलग्रहण क्षेत्र उपचार (CAT)"], ["wl", "वन्यप्राणी प्रबंधन योजना"], ["smc", "मृदा एवं नमी संरक्षण"], ["other", "अन्य"]];
 const ROLES = [["proposal", "प्रस्तावित वन भूमि", "#D9480F"], ["ca", "क्षतिपूर्ति वनीकरण भूमि", "#2B8A3E"], ["safety", "सुरक्षा क्षेत्र", "#E8A200"], ["other", "अन्य परत", "#3B5BDB"]];
 const ROLE = Object.fromEntries(ROLES.map(r => [r[0], r]));
+/* Where the proposal was filed: physical file (before online filing), old Parivesh, or PARIVESH 2.0 */
+const PORTALS = [["offline", "Offline FCA Case", "ऑफ़लाइन (भौतिक नस्ती) से आए प्रकरण", "folder"],
+  ["p1", "Parivesh-1 FCA Case", "पुराने Parivesh पोर्टल पर प्रस्तुत प्रकरण", "send"],
+  ["p2", "Parivesh-2 FCA Case", "PARIVESH 2.0 (अगस्त 2022 से) पर प्रस्तुत प्रकरण", "refresh"]];
+const PORTAL = Object.fromEntries(PORTALS.map(x => [x[0], x]));
+function portalOf(p) { // older records have no portal: guess from the proposal number
+  if (PORTAL[p.portal]) return p.portal; if (!p.propNo) return "offline";
+  const y = String(p.propNo).match(/\/(20\d\d)\b/); return y && +y[1] >= 2023 ? "p2" : "p1";
+}
+const caseNo = p => p.propNo || p.fileNo || p.moefNo || "";
+const LS_PORTAL = "dm-fca-portal";
+function lastPortal() { try { const v = localStorage.getItem(LS_PORTAL); return PORTAL[v] ? v : "p2"; } catch (e) { return "p2"; } }
 const STD_CONDITIONS = [
   ["s1", "agency", "क्षतिपूर्ति वनीकरण हेतु गैर-वन भूमि चिन्हित कर वन विभाग के नाम हस्तांतरण एवं नामांतरण"],
   ["s1", "agency", "क्षतिपूर्ति वनीकरण (CA) की राशि CAMPA खाते में जमा"],
@@ -206,7 +218,7 @@ function overlapHa(a, b) { // approximate overlap of two polygon sets by grid sa
 }
 
 /* ------------------------------------------------------------------ state + saving */
-let view = { id: "", tab: "summary", q: "", stage: "", cat: "" };
+let view = { id: "", tab: "summary", q: "", stage: "", cat: "", portal: lastPortal() };
 let maps = []; let pendingRender = false;
 function killMaps() { maps.forEach(m => { try { m.stop(); m.off(); m.remove(); } catch (e) { /* already gone */ } }); maps = []; }
 const root = () => $("#fca-root");
@@ -214,10 +226,10 @@ const getP = id => projects().find(p => p.id === id);
 function save(p, msg) { put({ ...p, kind: "fcp" }); if (msg) toast(msg); }
 function upd(id, fn, msg) { const p = getP(id); if (!p) return; const c = JSON.parse(JSON.stringify(p)); fn(c); save(c, msg); }
 function newProject() {
-  const p = { id: uid(), kind: "fcp", name: "", propNo: "", agency: "", cat: "mining", district: "रायगढ़", range: "", villages: "", compartments: "",
+  const p = { id: uid(), kind: "fcp", portal: view.portal, name: "", propNo: "", fileNo: "", swNo: "", moefNo: "", recvDate: "", agency: "", cat: "mining", district: "रायगढ़", range: "", villages: "", compartments: "",
     areaForest: "", areaNonForest: "", landType: "rf", stage: "draft", s1No: "", s1Date: "", s2No: "", s2Date: "", nextReport: "", treesCount: "", notes: "",
     conditions: [], fin: [], timeline: [{ id: uid(), date: isoToday(), stage: "draft", note: "प्रकरण दर्ज किया गया" }], layers: [], docs: [], createdAt: Date.now() };
-  save(p, "नया FCA प्रकरण बना: विवरण भरें"); location.hash = "fca/" + p.id; view.tab = "summary";
+  save(p, "नया " + PORTAL[view.portal][1] + " बना: विवरण भरें"); location.hash = "fca/" + p.id; view.tab = "summary";
 }
 
 /* ------------------------------------------------------------------ list view */
@@ -235,27 +247,29 @@ function kpis(P) {
   ];
 }
 function renderList() {
-  const P = projects(); const q = view.q.toLowerCase();
+  const ALL = projects(), P = ALL.filter(p => portalOf(p) === view.portal), PT = PORTAL[view.portal]; const q = view.q.toLowerCase();
   const L = P.filter(p => (!view.stage || p.stage === view.stage) && (!view.cat || p.cat === view.cat) &&
-    (!q || [p.name, p.propNo, p.agency, p.villages, p.range, p.compartments].join(" ").toLowerCase().includes(q)));
+    (!q || [p.name, p.propNo, p.fileNo, p.swNo, p.moefNo, p.agency, p.villages, p.range, p.compartments].join(" ").toLowerCase().includes(q)));
   const oldFc = D.of("fc").filter(r => !r.migrated);
   const maxN = Math.max(1, ...ACTIVE_STEPS.map(s => P.filter(p => p.stage === s[0]).length));
   let h = D.subtabsHTML("tech", "fca") +
     '<div class="head"><div class="sechead"><span class="chip big c-campa">' + ico("tree", "ic") + '</span><div><div class="label">Forest Conservation Act · वन (संरक्षण एवं संवर्धन) अधिनियम, 1980</div><h1>FCA प्रकरण निगरानी</h1>' +
     '<p class="sub">वन भूमि व्यपवर्तन के प्रस्ताव, Stage-I/II, शर्तों का पालन, राशि और KML नक्शे एक जगह।</p></div></div>' +
-    '<div class="actions"><button class="primary" id="fca-new">' + ico("plus") + 'नया प्रकरण</button><button id="fca-csv">Excel (.csv)</button><button id="fca-geo">सभी नक्शे (GeoJSON)</button></div></div>';
-  if (oldFc.length) h += '<div class="note-box fca-note">पुराने “FC प्रकरण” रजिस्टर में ' + oldFc.length + ' प्रविष्टियाँ हैं। <button class="sm" id="fca-import">उन्हें यहाँ लाएँ</button></div>';
+    '<div class="actions"><button class="primary" id="fca-new">' + ico("plus") + 'नया ' + esc(PT[1]) + '</button><button id="fca-csv">Excel (.csv)</button><button id="fca-geo">नक्शे (GeoJSON)</button></div></div>' +
+    '<nav class="ptabs portal-tabs" aria-label="FCA प्रकरण का प्रकार">' + PORTALS.map(t => '<a href="#fca/' + t[0] + '"' + (view.portal === t[0] ? ' aria-current="page"' : "") + '>' + ico(t[3]) + '<span>' + esc(t[1]) + '</span><span class="pc">' + ALL.filter(p => portalOf(p) === t[0]).length + '</span></a>').join("") + '</nav>' +
+    '<p class="sub portal-sub">' + esc(PT[2]) + '</p>';
+  if (oldFc.length && view.portal === "offline") h += '<div class="note-box fca-note">पुराने “FC प्रकरण” रजिस्टर में ' + oldFc.length + ' प्रविष्टियाँ हैं। <button class="sm" id="fca-import">उन्हें यहाँ लाएँ</button></div>';
   h += '<div class="fca-kpis">' + kpis(P).map(k => '<div class="panel stat"><span class="chip ' + k[1] + '">' + ico(k[0]) + '</span><b>' + esc(String(k[2])) + '</b><span>' + esc(k[3]) + '<span class="meta" style="display:block">' + esc(k[4]) + '</span></span></div>').join("") + '</div>';
   h += '<div class="fca-grid2"><div class="panel"><div class="label">' + ico("grid") + 'चरण-वार स्थिति (Pipeline)</div><div class="pipeline">' +
     ACTIVE_STEPS.map(s => { const ps = P.filter(p => p.stage === s[0]); const a = ps.reduce((t, p) => t + num(p.areaForest), 0);
       return '<button class="pl-row' + (view.stage === s[0] ? " on" : "") + '" data-stage="' + s[0] + '"><span class="pl-name">' + esc(s[2]) + '</span><span class="pl-bar"><i style="width:' + (ps.length / maxN * 100) + '%"></i></span><span class="pl-n">' + ps.length + '</span><span class="pl-a">' + (a ? ha(a) + " हे." : "") + '</span></button>'; }).join("") +
     '</div></div><div class="panel"><div class="label">' + ico("pin") + 'सभी प्रकरणों का नक्शा</div><div class="fca-map" id="fca-map-all"></div><p class="meta" id="fca-map-note"></p></div></div>';
   h += '<div class="panel"><div class="regtools"><div class="filters"><select id="fca-fstage" aria-label="चरण">' + opts(STAGES.map(s => [s[0], s[2]]), view.stage, "सभी चरण") + '</select><select id="fca-fcat" aria-label="श्रेणी">' + opts(CATS, view.cat, "सभी श्रेणी") + '</select></div><input id="fca-q" placeholder="नाम, प्रस्ताव क्र., एजेंसी, गाँव से खोजें" value="' + esc(view.q) + '"></div>';
-  if (!P.length) h += '<div class="empty"><b>अभी कोई FCA प्रकरण नहीं</b>“नया प्रकरण” दबाकर पहला प्रस्ताव दर्ज करें, फिर उसके KML नक्शे जोड़ें।</div>';
+  if (!P.length) h += '<div class="empty"><b>अभी कोई ' + esc(PT[1]) + ' नहीं</b>“नया ' + esc(PT[1]) + '” दबाकर पहला प्रकरण दर्ज करें, फिर उसके KML नक्शे जोड़ें।</div>';
   else if (!L.length) h += '<div class="empty"><b>इस फ़िल्टर में कोई प्रकरण नहीं</b>फ़िल्टर बदलें।</div>';
   else h += '<div class="tablewrap"><table class="reg"><thead><tr><th>प्रकरण</th><th>उपयोगकर्ता एजेंसी</th><th>श्रेणी</th><th>वन भूमि</th><th>चरण</th><th>शर्तें</th><th>अगला प्रतिवेदन</th><th></th></tr></thead><tbody>' +
     L.map(p => { const C = (p.conditions || []).filter(c => c.status !== "na"); const done = C.filter(c => c.status === "done").length; const over = C.filter(condOverdue).length;
-      return '<tr><td><a href="#fca/' + esc(p.id) + '"><b>' + esc(p.name || "(बिना नाम)") + '</b></a><span class="meta">' + esc(p.propNo || "") + ((p.layers || []).length ? " · " + ico("pin", "ic xs") + (p.layers || []).length + " नक्शे" : "") + '</span></td><td>' + esc(p.agency) + '</td><td>' + esc(label(CATS, p.cat)) +
+      return '<tr><td><a href="#fca/' + esc(p.id) + '"><b>' + esc(p.name || "(बिना नाम)") + '</b></a><span class="meta">' + esc(caseNo(p)) + ((p.layers || []).length ? " · " + ico("pin", "ic xs") + (p.layers || []).length + " नक्शे" : "") + '</span></td><td>' + esc(p.agency) + '</td><td>' + esc(label(CATS, p.cat)) +
         '</td><td class="amt">' + ha(p.areaForest) + ' हे.</td><td><span class="pill stg stg-' + esc(p.stage) + '">' + esc((STAGE[p.stage] || ["", "", p.stage])[2]) + '</span></td><td>' +
         (C.length ? '<div class="bar2" title="' + done + '/' + C.length + '"><i style="width:' + (done / C.length * 100) + '%"></i></div><span class="meta">' + done + '/' + C.length + (over ? ' · <b style="color:var(--bad)">' + over + ' देर</b>' : "") + '</span>' : '<span class="meta">—</span>') +
         '</td><td>' + (p.nextReport && active(p) ? D.dueBadgeISO(p.nextReport) : '<span class="meta">—</span>') + '</td><td class="act"><a class="btn sm" href="#fca/' + esc(p.id) + '">खोलें</a></td></tr>'; }).join("") + '</tbody></table></div>';
@@ -266,7 +280,7 @@ function renderList() {
   $("#fca-fstage").onchange = e => { view.stage = e.target.value; render(); };
   $("#fca-fcat").onchange = e => { view.cat = e.target.value; render(); };
   root().querySelectorAll(".pl-row").forEach(b => b.onclick = () => { view.stage = view.stage === b.dataset.stage ? "" : b.dataset.stage; render(); });
-  $("#fca-csv").onclick = exportCSV; $("#fca-geo").onclick = () => exportGeo(P);
+  $("#fca-csv").onclick = () => exportCSV(P, view.portal); $("#fca-geo").onclick = () => exportGeo(P);
   if ($("#fca-import")) $("#fca-import").onclick = importOld;
   drawMap("fca-map-all", P.flatMap(p => (p.layers || []).filter(l => l.role === "proposal" || l.role === "ca").map(l => ({ l, p }))), P);
 }
@@ -320,8 +334,9 @@ function renderProject(p) {
   const C = (p.conditions || []), Cn = C.filter(c => c.status !== "na"), done = Cn.filter(c => c.status === "done").length, over = C.filter(condOverdue).length;
   const dem = (p.fin || []).reduce((s, f) => s + num(f.demand), 0), paid = (p.fin || []).reduce((s, f) => s + num(f.paid), 0);
   const kmlA = (p.layers || []).filter(l => l.role === "proposal").reduce((s, l) => s + num(l.stats && l.stats.areaHa), 0);
-  let h = D.subtabsHTML("tech", "fca") + '<div class="fca-crumb"><a href="#fca">← सभी FCA प्रकरण</a></div>' +
-    '<div class="panel fca-title"><div class="ft-top"><div><div class="label">' + esc(p.propNo || "प्रस्ताव क्रमांक —") + ' · ' + esc(label(CATS, p.cat)) + '</div><h1>' + esc(p.name || "(बिना नाम का प्रकरण)") + '</h1>' +
+  const pt = portalOf(p);
+  let h = D.subtabsHTML("tech", "fca") + '<div class="fca-crumb"><a href="#fca/' + pt + '">← ' + esc(PORTAL[pt][1]) + '</a></div>' +
+    '<div class="panel fca-title"><div class="ft-top"><div><div class="label"><span class="pill portal-pill p-' + pt + '">' + esc(PORTAL[pt][1]) + '</span> ' + esc(caseNo(p) || "क्रमांक —") + ' · ' + esc(label(CATS, p.cat)) + '</div><h1>' + esc(p.name || "(बिना नाम का प्रकरण)") + '</h1>' +
     '<p class="sub">' + esc(p.agency || "उपयोगकर्ता एजेंसी —") + ' · वन भूमि <b>' + ha(p.areaForest) + ' हे.</b>' + (kmlA ? ' · KML: ' + ha(kmlA) + ' हे.' : "") + '</p></div>' +
     '<div class="ft-stage"><label class="f">चरण बदलें<select id="fp-stage">' + opts(STAGES.map(s => [s[0], s[1]]), p.stage) + '</select></label></div></div>' + stepper(p) +
     '<div class="ft-mini"><span><b>' + done + '/' + Cn.length + '</b> शर्तें पूर्ण' + (over ? ' · <b style="color:var(--bad)">' + over + ' देर</b>' : "") + '</span><span>राशि जमा <b>' + rs(paid) + '</b> / ' + rs(dem) + '</span><span>अगला पालन प्रतिवेदन <b>' + (p.nextReport ? fmt(p.nextReport) : "—") + '</b></span><span>' + (p.layers || []).length + ' नक्शा परतें</span></div></div>' +
@@ -335,7 +350,13 @@ function bindAutosave(p, box) { box.querySelectorAll("[data-k]").forEach(el => e
 
 function tabSummary(p, box) {
   box.innerHTML = '<div class="panel"><div class="label">' + ico("note") + 'प्रकरण का विवरण <span class="meta">(हर बदलाव अपने-आप सहेजा जाता है)</span></div><div class="row fp-form">' +
-    field(p, "name", "परियोजना / प्रकरण का नाम", "text", "2 1 300px") + field(p, "propNo", "प्रस्ताव क्र. (Parivesh, जैसे FP/CG/MIN/…)") + field(p, "agency", "उपयोगकर्ता एजेंसी", "text", "2 1 240px") +
+    field(p, "name", "परियोजना / प्रकरण का नाम", "text", "2 1 300px") + field({ ...p, portal: portalOf(p) }, "portal", "प्रकरण का प्रकार", "select", PORTALS.map(x => [x[0], x[1]])) +
+    (portalOf(p) === "offline"
+      ? field(p, "fileNo", "नस्ती क्रमांक (वनमण्डल)") + field(p, "moefNo", "शासन / MoEFCC फ़ाइल क्र. (जैसे 8-12/2015-FC)") + field(p, "recvDate", "प्रस्ताव प्राप्ति दिनांक", "date")
+      : portalOf(p) === "p1"
+        ? field(p, "propNo", "प्रस्ताव क्र. (Parivesh-1, जैसे FP/CG/MIN/12345/2019)") + field(p, "moefNo", "MoEFCC / IRO फ़ाइल क्र.") + field(p, "recvDate", "ऑनलाइन प्रस्तुति दिनांक", "date") + field(p, "fileNo", "नस्ती क्रमांक (वनमण्डल)")
+        : field(p, "propNo", "प्रस्ताव क्र. (PARIVESH 2.0, जैसे FP/CG/MIN/456789/2024)") + field(p, "swNo", "Single Window क्र. (SW/…)") + field(p, "moefNo", "MoEFCC / IRO फ़ाइल क्र.") + field(p, "recvDate", "ऑनलाइन प्रस्तुति दिनांक", "date") + field(p, "fileNo", "नस्ती क्रमांक (वनमण्डल)")) +
+    field(p, "agency", "उपयोगकर्ता एजेंसी", "text", "2 1 240px") +
     field(p, "cat", "श्रेणी", "select", CATS) + field(p, "landType", "वन भूमि का प्रकार", "select", LAND) + field(p, "areaForest", "वन भूमि (हे.)", "number") + field(p, "areaNonForest", "गैर-वन भूमि (हे.)", "number") +
     field(p, "district", "जिला") + field(p, "range", "परिक्षेत्र") + field(p, "compartments", "कक्ष क्रमांक") + field(p, "villages", "ग्राम", "text", "2 1 240px") +
     field(p, "treesCount", "काटे जाने वाले वृक्ष (संख्या)", "number") + field(p, "s1No", "Stage-I पत्र क्र.") + field(p, "s1Date", "Stage-I दिनांक", "date") + field(p, "s2No", "Stage-II पत्र क्र.") + field(p, "s2Date", "Stage-II दिनांक", "date") +
@@ -488,13 +509,13 @@ function tabDocs(p, box) {
 }
 
 /* ------------------------------------------------------------------ exports */
-function exportCSV() {
-  const P = projects(); const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const rows = [["प्रकरण", "प्रस्ताव क्र.", "उपयोगकर्ता एजेंसी", "श्रेणी", "वन भूमि (हे.)", "KML क्षेत्रफल (हे.)", "भूमि प्रकार", "ग्राम", "कक्ष", "चरण", "Stage-I", "Stage-II", "शर्तें पूर्ण/कुल", "माँग (₹)", "जमा (₹)", "अगला प्रतिवेदन"]];
-  P.forEach(p => { const C = (p.conditions || []).filter(c => c.status !== "na"); rows.push([p.name, p.propNo, p.agency, label(CATS, p.cat), p.areaForest, (p.layers || []).filter(l => l.role === "proposal").reduce((s, l) => s + num(l.stats.areaHa), 0).toFixed(3),
+function exportCSV(P, portal) {
+  P = P || projects(); const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [["प्रकरण का प्रकार", "प्रकरण", "प्रस्ताव क्र.", "नस्ती क्र.", "SW क्र.", "MoEFCC फ़ाइल क्र.", "उपयोगकर्ता एजेंसी", "श्रेणी", "वन भूमि (हे.)", "KML क्षेत्रफल (हे.)", "भूमि प्रकार", "ग्राम", "कक्ष", "चरण", "Stage-I", "Stage-II", "शर्तें पूर्ण/कुल", "माँग (₹)", "जमा (₹)", "अगला प्रतिवेदन"]];
+  P.forEach(p => { const C = (p.conditions || []).filter(c => c.status !== "na"); rows.push([PORTAL[portalOf(p)][1], p.name, p.propNo, p.fileNo || "", p.swNo || "", p.moefNo || "", p.agency, label(CATS, p.cat), p.areaForest, (p.layers || []).filter(l => l.role === "proposal").reduce((s, l) => s + num(l.stats.areaHa), 0).toFixed(3),
     label(LAND, p.landType), p.villages, p.compartments, STAGE[p.stage] ? STAGE[p.stage][1] : p.stage, [p.s1No, fmt(p.s1Date)].filter(Boolean).join(" "), [p.s2No, fmt(p.s2Date)].filter(Boolean).join(" "),
     C.filter(c => c.status === "done").length + "/" + C.length, (p.fin || []).reduce((s, f) => s + num(f.demand), 0), (p.fin || []).reduce((s, f) => s + num(f.paid), 0), fmt(p.nextReport)]); });
-  D.downloadFile("fca-prakaran-" + isoToday() + ".csv", "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n"), "text/csv;charset=utf-8"); toast("FCA प्रकरणों की सूची डाउनलोड हुई");
+  D.downloadFile("fca-" + (portal || "sabhi") + "-" + isoToday() + ".csv", "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n"), "text/csv;charset=utf-8"); toast("FCA प्रकरणों की सूची डाउनलोड हुई");
 }
 function exportGeo(P) {
   const feats = P.flatMap(p => (p.layers || []).flatMap(l => (l.geo.features || []).map(f => ({ ...f, properties: { ...(f.properties || {}), project: p.name, proposal: p.propNo, layer: l.name, role: label(ROLES, l.role) } }))));
@@ -517,7 +538,7 @@ function wordReport(p) {
 }
 function importOld() {
   const old = D.of("fc").filter(r => !r.migrated); const stageMap = { proc: "dfo", s1: "s1", s2: "s2" };
-  old.forEach(r => { const p = { id: uid(), kind: "fcp", name: r.name || "", propNo: "", agency: r.agency || "", cat: "other", district: "रायगढ़", range: "", villages: "", compartments: "", areaForest: r.area || "", areaNonForest: "", landType: "rf",
+  old.forEach(r => { const p = { id: uid(), kind: "fcp", portal: "offline", name: r.name || "", propNo: "", agency: r.agency || "", cat: "other", district: "रायगढ़", range: "", villages: "", compartments: "", areaForest: r.area || "", areaNonForest: "", landType: "rf",
       stage: r.status === "closed" ? "closed" : (stageMap[r.stage] || "draft"), s1No: r.stage === "s1" ? r.apNo || "" : "", s1Date: r.stage === "s1" ? r.apDate || "" : "", s2No: r.stage === "s2" ? r.apNo || "" : "", s2Date: r.stage === "s2" ? r.apDate || "" : "",
       nextReport: r.nextReport || "", treesCount: "", notes: "पुराने FC रजिस्टर से लाया गया",
       conditions: D.lines(r.cond).map(t => ({ id: uid(), text: t, stage: "s1", resp: "agency", due: "", status: "pend", remarks: "" })), fin: [], timeline: [{ id: uid(), date: isoToday(), stage: "draft", note: "पुराने FC रजिस्टर से लाया गया" }], layers: [], docs: [], createdAt: Date.now() };
@@ -543,6 +564,7 @@ function render() {
 }
 D.HOOKS.route.push((v, param) => {
   const was = current + "/" + curParam; current = v; curParam = v === "fca" ? param : "";
+  if (v === "fca" && PORTAL[curParam]) { if (view.portal !== curParam) { view.stage = ""; view.cat = ""; } view.portal = curParam; curParam = ""; try { localStorage.setItem(LS_PORTAL, view.portal); } catch (e) { /* private mode */ } }
   if (v === "fca") { if (was !== current + "/" + curParam && curParam) view.tab = view.tab || "summary"; render(); }
   else killMaps();
   if (v === "fra") planned("#fra-root", "fra", "FRA – वन अधिकार अधिनियम, 2006", "Forest Rights Act", "users", [

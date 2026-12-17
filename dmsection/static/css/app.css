@@ -458,3 +458,13 @@ table.reg tfoot th{border-top:2px solid var(--line);padding:8px}
 .regtools .filters select{width:auto;flex:0 1 220px}
 
 .upd-steps{margin:4px 0 0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px}
+
+.portal-tabs{margin:2px 0 6px}
+.portal-tabs a{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:3px solid transparent;color:var(--muted);text-decoration:none;font-weight:600;white-space:nowrap}
+.portal-tabs a:hover{color:var(--fg)}
+.portal-tabs a[aria-current="page"]{color:var(--accent-2);border-bottom-color:var(--accent)}
+.portal-tabs .pc{background:var(--sunk);color:var(--muted);border-radius:999px;padding:0 8px;font-size:.78rem;min-width:22px;text-align:center}
+.portal-tabs a[aria-current="page"] .pc{background:var(--accent);color:#fff}
+.portal-sub{margin:0 0 14px}
+.portal-pill{font-size:.72rem;letter-spacing:0;text-transform:none;vertical-align:1px}
+.portal-pill.p-offline{background:#ECEFF3;color:#3F4E5E}.portal-pill.p-p1{background:var(--blue-soft);color:var(--blue)}.portal-pill.p-p2{background:var(--good-soft);color:var(--good)}
