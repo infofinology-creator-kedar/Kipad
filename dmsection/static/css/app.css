@@ -840,3 +840,19 @@ dialog.ntp-d::backdrop{background:rgba(10,20,14,.45)}
 .of-top select{width:auto;flex:0 0 auto;max-width:190px}
 .of-top #of-folder{flex:0 1 200px;width:200px}
 .of-top #of-save{white-space:nowrap}
+.apo-wtabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.apo-wtabs button{min-height:34px;padding:4px 12px;border-radius:999px;font-size:.86rem;font-weight:500}
+.apo-wtabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.apo-wsum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.apo-wsum span{background:var(--sunk);border-radius:8px;padding:5px 10px;font-size:.85rem;color:var(--muted)}
+.apo-wsum b{color:var(--fg)}.apo-wsum .bad{background:var(--bad-soft);color:var(--bad)}
+.apo-wt{font-weight:700;text-align:center;margin:6px 0;font-size:.95rem}
+.ntp table.apo-wtab{min-width:1650px;font-size:.84rem}
+.apo-wtab th{text-align:center;white-space:normal;vertical-align:middle;line-height:1.25}
+.apo-wtab thead tr:nth-child(2) th,.apo-wtab thead tr.cn th{top:auto;position:static}
+.apo-wtab th.gh{background:var(--sunk);color:var(--fg)}.apo-wtab th.pg{background:var(--warn-soft);color:var(--fg)}
+.apo-wtab tr.cn th{font-size:.7rem;padding:2px;color:var(--muted)}
+.apo-wtab td{vertical-align:top}
+.apo-wtab td.wp{min-width:220px}
+.apo-wtab tr.vs td{background:#DCEFF5;font-weight:700}
+.apo-wtab tr.gt td{background:#FFF06A;color:#111;font-weight:800}
