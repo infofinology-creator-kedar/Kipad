@@ -45,6 +45,7 @@
 <nav class="side" id="side" aria-label="मुख्य मेनू">
   <div class="grp">मुख्य</div>
   <a href="#home" data-v="home">{{ icon("home") }}<span class="lbl">डैशबोर्ड</span><span class="n" id="n-home"></span></a>
+  <a href="#office" data-v="office">{{ icon("note") }}<span class="lbl">दस्तावेज़ केंद्र (Word / Excel)</span></a>
   <a href="#tasks" data-v="tasks">{{ icon("check") }}<span class="lbl">कार्य सूची</span><span class="n" id="n-tasks"></span></a>
   <div class="grp">शाखाएँ</div>
   <div id="secnav"></div>
@@ -285,6 +286,89 @@
   <section class="view" id="v-fra" hidden><div id="fra-root"></div></section>
   <section class="view" id="v-wp" hidden><div id="wp-root"></div></section>
   <section class="view" id="v-docs" hidden><div id="docs-root"></div></section>
+  <section class="view" id="v-office" hidden><div id="office-root"></div></section>
+  <section class="view of-view" id="v-wdoc" hidden><div id="wdoc-root"></div></section>
+  <section class="view of-view" id="v-wsheet" hidden><div id="wsheet-root"></div></section>
+  <section class="view ntp apo" id="v-apo" hidden><div class="sub-slot"></div><div id="apo-root"></div></section>
+  <section class="view ntp" id="v-ntpc" hidden><div class="sub-slot"></div>
+    <div class="head">
+      <div><div class="label">NTPC · Talaipali Coal Mining Project · FCA Reg. BLS/RGH/RGH/MIN/2009/021</div>
+        <h1>NTPC तलाईपाली – वन भूमि हस्तांतरण</h1>
+        <p class="sub">FMIS रायपुर के DGPS सर्वे (पत्र क्र. FMIS/DM/VM/2017/279 दि. 04/04/2017) के हर खसरा / कक्ष का रकबा, कितना हस्तांतरित हुआ, किस पत्र से, और कितना शेष है।</p></div>
+      <div class="ntp-dl"><button type="button" id="ntp-csv">Excel (.csv) में डाउनलोड</button><button type="button" class="primary" id="ntp-pdf">PDF रिपोर्ट डाउनलोड</button></div>
+    </div>
+    <div class="grid stats">
+      <div class="panel stat"><b id="ntp-k-total">—</b><span>कुल क्षेत्र</span><span class="meta" id="ntp-k-total-h">200 खसरा / कक्ष</span></div>
+      <button type="button" class="panel stat ntp-kbtn done" data-ntplist="handed"><b id="ntp-k-done">—</b><span>हस्तांतरित हो चुका</span><span class="meta" id="ntp-k-done-h"></span><span class="go">सूची देखें →</span></button>
+      <button type="button" class="panel stat ntp-kbtn rem" data-ntplist="remaining"><b id="ntp-k-rem">—</b><span>हस्तांतरण हेतु शेष</span><span class="meta" id="ntp-k-rem-h"></span><span class="go">सूची देखें →</span></button>
+      <div class="panel stat"><b id="ntp-k-pct">0%</b><span>प्रगति</span><div class="ntp-bar" style="margin-top:6px"><i id="ntp-k-bar" style="width:0"></i></div></div>
+    </div>
+    <div class="ntp-parts" id="ntp-parts"></div>
+    <div class="ntp-two">
+      <div class="panel"><div class="label">ग्राम / ब्लॉक-वार प्रगति <span class="meta" style="text-transform:none;letter-spacing:0;font-weight:400">(हस्तांतरित / कुल, हे.)</span></div><div id="ntp-vl"></div></div>
+      <div class="panel"><div class="label">हस्तांतरण पत्र <span class="meta" id="ntp-lc" style="text-transform:none;letter-spacing:0;font-weight:400"></span></div><div id="ntp-letters"></div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="head" style="margin-bottom:10px"><h2>खसरा / कक्ष रजिस्टर</h2><span class="meta" id="ntp-rc"></span></div>
+      <div class="ntp-tools">
+        <div class="filters" id="ntp-tabs" role="group" aria-label="भाग"></div>
+        <select id="ntp-fv" aria-label="ग्राम / ब्लॉक"></select>
+        <select id="ntp-fs" aria-label="स्थिति">
+          <option value="">सभी स्थिति</option><option value="handed">कुछ भी हस्तांतरित</option><option value="remaining">कुछ भी शेष</option><option value="pend">लंबित</option><option value="part">आंशिक</option><option value="done">पूर्ण हस्तांतरित</option>
+        </select>
+        <input type="search" id="ntp-q" placeholder="खसरा, ग्राम, पत्र क्र. से खोजें" aria-label="खोजें">
+      </div>
+      <div class="ntp-sel" id="ntp-sel" hidden><b id="ntp-sn">0</b> चुने गए · <span class="num" id="ntp-sa"></span><span class="sp"></span><button type="button" class="primary sm" id="ntp-bulk">हस्तांतरित दर्ज करें…</button><button type="button" class="sm" id="ntp-clr">चयन हटाएँ</button></div>
+      <div class="ntp-wrap">
+        <table class="ntp-t">
+          <thead><tr>
+            <th><input type="checkbox" id="ntp-all" aria-label="दिख रहे सभी चुनें"></th>
+            <th class="n">क्र.</th><th>ग्राम / परिक्षेत्र</th><th>खसरा / कक्ष क्र.</th><th>प्रकार</th>
+            <th class="n">GIS रकबा (हे.)</th><th class="n">DGPS रकबा (हे.)</th><th class="n mn">मैनुअल रकबा (हे.)</th>
+            <th class="n hv">हस्तांतरित (हे.)</th><th class="hv">पत्र क्र.</th><th class="hv">दिनांक</th>
+            <th class="n">शेष (हे.)</th><th>स्थिति</th><th></th>
+          </tr></thead>
+          <tbody id="ntp-tb"></tbody>
+          <tfoot><tr id="ntp-tf"></tr></tfoot>
+        </table>
+      </div>
+      <p class="ntp-note">स्रोत: FMIS रायपुर का DGPS area statement। * वाले खसरा PDF में तारीख बन गए थे (“14-Jan”, “13-Jan”, “01-Jan”), इन्हें 14/1, 13/1 और 1/1 पढ़ा गया है, खसरे से मिला लें। जहाँ मैनुअल रकबा भरा है, वहाँ हस्तांतरण और शेष उसी रकबे से गिने जाते हैं। रेल लाइन के राजस्व वन का प्रकार (बड़े / छोटे झाड़ का जंगल) राजस्व वन की सूची से लिया गया है।</p>
+    </div>
+
+    <dialog class="ntp-d" id="ntp-ed">
+      <form class="ntp-db" id="ntp-ef" method="dialog">
+        <div><div class="label" id="ntp-es"></div><h3 id="ntp-et"></h3></div>
+        <div class="ntp-facts" id="ntp-efa"></div>
+        <label class="f">मैनुअल नस्ती के अनुसार रकबा (हे.) <span class="hint">वैकल्पिक: भरने पर DGPS की जगह यही रकबा माना जाएगा</span><input type="number" id="ntp-em" step="0.0001" min="0" inputmode="decimal" placeholder="खाली छोड़ें तो DGPS रकबा"></label>
+        <label class="f">हस्तांतरित रकबा (हे.)<span class="row" style="gap:8px"><input type="number" id="ntp-ea" step="0.001" min="0" inputmode="decimal" style="flex:1 1 140px"><button type="button" class="sm" id="ntp-efull" style="flex:0 0 auto">पूरा रकबा</button></span></label>
+        <label class="f">पत्र क्रमांक<input type="text" id="ntp-el" placeholder="जैसे: तक.अधि./1234"></label>
+        <label class="f">पत्र दिनांक<input type="date" id="ntp-edt"></label>
+        <label class="f">टिप्पणी<textarea id="ntp-er" rows="2"></textarea></label>
+        <div class="ntp-err" id="ntp-ee"></div>
+        <div class="actions"><button type="button" class="ghost" id="ntp-eclear">प्रविष्टि हटाएँ</button><span style="flex:1"></span><button type="button" id="ntp-ecancel">रद्द करें</button><button type="submit" class="primary">सहेजें</button></div>
+      </form>
+    </dialog>
+    <dialog class="ntp-d" id="ntp-bd">
+      <form class="ntp-db" id="ntp-bf" method="dialog">
+        <div><div class="label">एक साथ हस्तांतरण</div><h3 id="ntp-bt"></h3></div>
+        <p class="sub" style="margin:0">चुने गए हर खसरे को इस पत्र से पूरा हस्तांतरित दर्ज किया जाएगा: जहाँ मैनुअल रकबा भरा है वह, नहीं तो DGPS रकबा।</p>
+        <label class="f">पत्र क्रमांक<input type="text" id="ntp-bl"></label>
+        <label class="f">पत्र दिनांक<input type="date" id="ntp-bdt"></label>
+        <label class="f">टिप्पणी (वैकल्पिक)<input type="text" id="ntp-br"></label>
+        <div class="ntp-err" id="ntp-be"></div>
+        <div class="actions"><button type="button" id="ntp-bcancel">रद्द करें</button><button type="submit" class="primary">सभी सहेजें</button></div>
+      </form>
+    </dialog>
+    <dialog class="ntp-d wide" id="ntp-ld">
+      <div class="ntp-db">
+        <div class="ntp-lh"><div><div class="label" id="ntp-le"></div><h3 id="ntp-lt"></h3></div><button type="button" class="ghost" id="ntp-lx" aria-label="बंद करें">✕</button></div>
+        <div class="ntp-ls" id="ntp-lsum"></div>
+        <div class="actions"><div class="filters" id="ntp-ltabs"></div><span style="flex:1"></span><button type="button" class="sm" id="ntp-lreg">रजिस्टर में दिखाएँ</button><button type="button" class="sm" id="ntp-lcsv">Excel (.csv)</button></div>
+        <div class="ntp-lw"><table class="ntp-t"><thead id="ntp-lh"></thead><tbody id="ntp-lb"></tbody><tfoot><tr id="ntp-lf"></tr></tfoot></table></div>
+      </div>
+    </dialog>
+  </section>
+
 
   <!-- APP UPDATE -->
   <section class="view" id="v-update" hidden>
@@ -361,5 +445,9 @@
 <script src="{{ url_for('static', filename='js/fra.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='js/wp.js') }}?v={{ app_version }}"></script>
 <script src="{{ url_for('static', filename='js/docimport.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/office.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/ntpc.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/apo.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/dash.js') }}?v={{ app_version }}"></script>
 </body>
 </html>

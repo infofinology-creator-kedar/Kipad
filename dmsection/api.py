@@ -22,6 +22,9 @@ KINDS = {
     "fra",  # FRA (Forest Rights Act) claim: IFR / CR / CFR / Section 3(2) development work
     # Working Plan: the plan (with working circles and revision steps), compartments, coupes, deviations
     "wpplan", "wpcomp", "wpcoupe", "wpdev",
+    "wdoc", "wsheet",  # Word documents and spreadsheets made in the app
+    "ntpc",  # NTPC Talaipali forest land handover, one record per plot / compartment
+    "apo",  # CAMPA APO work progress, one record per APO work
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 MAX_ITEM_BYTES = 1_500_000  # FCA projects carry simplified map geometry

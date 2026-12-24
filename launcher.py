@@ -180,7 +180,7 @@ def restart_after(pid):
 def ensure_requirements():
     """After a manual ZIP copy, packages named in requirements.txt may be missing: install them once."""
     import importlib.util
-    missing = [m for m in ("flask", "waitress", "anthropic", "truststore", "pypdf") if importlib.util.find_spec(m) is None]
+    missing = [m for m in ("flask", "waitress", "anthropic", "truststore", "pypdf", "docx", "openpyxl") if importlib.util.find_spec(m) is None]
     if missing:
         import updater
         updater.log("Missing packages " + ", ".join(missing) + "; installing requirements")

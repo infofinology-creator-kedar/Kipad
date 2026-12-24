@@ -154,13 +154,13 @@ const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2})
 const fyStart=()=>{const d=new Date();return(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1)+"-04-01"};
 $("#t-sec").innerHTML=SEC_OPTS.map(o=>'<option value="'+o[0]+'">'+(o[0]?o[1]:"— कोई नहीं —")+'</option>').join("");
 /* Sub-areas of a section (only तकनीकी शाखा has them so far): FCA, FRA, Working Plan */
-const SUBTABS={tech:[["s-tech","अवलोकन","grid"],["fca","FCA – वन संरक्षण","tree"],["fra","FRA – वन अधिकार","users"],["wp","कार्य आयोजना","book"]]};
+const SUBTABS={tech:[["s-tech","अवलोकन","grid"],["fca","FCA – वन संरक्षण","tree"],["fra","FRA – वन अधिकार","users"],["wp","कार्य आयोजना","book"],["ntpc","NTPC तलाईपाली हस्तांतरण","pin"]],campa:[["s-campa","अवलोकन","grid"],["apo","Campa APO 2026-27","sprout"]]};
 $("#secnav").innerHTML=SECS.map(s=>'<a href="#s-'+s.id+'" data-v="s-'+s.id+'">'+ico(s.icon)+'<span class="lbl">'+s.hi+'</span><span class="n" id="n-s-'+s.id+'"></span></a>'+
   (SUBTABS[s.id]?'<div class="subnav" data-group="'+s.id+'">'+SUBTABS[s.id].slice(1).map(t=>'<a href="#'+t[0]+'" data-v="'+t[0]+'">'+ico(t[2])+'<span class="lbl">'+t[1]+'</span><span class="n" id="n-'+t[0]+'"></span></a>').join("")+'</div>':"")).join("");
 function subtabsHTML(group,active){return'<nav class="subtabs" aria-label="उप-विभाग">'+SUBTABS[group].map(t=>'<a href="#'+t[0]+'"'+(t[0]===active?' aria-current="page"':"")+'>'+ico(t[2])+'<span>'+t[1]+'</span></a>').join("")+'</nav>'}
 const HOOKS={render:[],dated:[],attn:[],route:[]};
 
-const VIEWS=["fca","fra","wp","docs","update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
+const VIEWS=["fca","fra","wp","docs","office","wdoc","wsheet","ntpc","apo","update","home","tasks","letter","note","tools","inward","register","file","rti","court","fc","insp","leave","meet","contacts","google","guide","bill","estab","campa","por","audit",...SECS.map(s=>"s-"+s.id)];
 function route(){const [h0,param]=location.hash.slice(1).split("/");const v=VIEWS.includes(h0)?h0:"home";
   document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
   document.querySelectorAll("nav.side a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
@@ -674,7 +674,7 @@ function renderAll(){renderHome();renderTasks();renderRegister();renderNotes();O
   const ni=$("#inward-no");if(document.activeElement!==ni&&!editing.inward&&!$("#inward-from").value&&!$("#inward-subj").value)ni.value=nextNum("inward","no");
   const rn=$("#rti-no");if(document.activeElement!==rn&&!editing.rti&&!$("#rti-applicant").value)rn.value=nextNum("rti","no")}
 window.DM={$,esc,fmt,dmyToIso,isoToday,addDays,daysBetween,uid,toast,say,api,put,del,of,items:()=>items,mode:()=>mode,
-  downloadFile,makeWord:makeGDoc,addTask,ico,rs,lines,dueBadgeISO,secName,subtabsHTML,HOOKS,route,renderAll,
+  downloadFile,saveCSV,makeWord:makeGDoc,addTask,ico,rs,lines,dueBadgeISO,secName,subtabsHTML,HOOKS,route,renderAll,
   openNote:o=>{noteId=null;setNote({...noteBlank(),...o});location.hash="note"},
   openLetter:o=>{editingId=null;setForm(blankLetter(o));location.hash="letter"},
   srv:()=>srv,user:()=>srv.user,sync};
