@@ -25,6 +25,7 @@ KINDS = {
     "wdoc", "wsheet",  # Word documents and spreadsheets made in the app
     "ntpc",  # NTPC Talaipali forest land handover, one record per plot / compartment
     "apo",  # CAMPA APO work progress, one record per APO work
+    "apo2",  # works of a draft APO (2027-28 onwards) entered in the app
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 MAX_ITEM_BYTES = 1_500_000  # FCA projects carry simplified map geometry

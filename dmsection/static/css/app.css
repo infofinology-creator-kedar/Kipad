@@ -856,3 +856,9 @@ dialog.ntp-d::backdrop{background:rgba(10,20,14,.45)}
 .apo-wtab td.wp{min-width:220px}
 .apo-wtab tr.vs td{background:#DCEFF5;font-weight:700}
 .apo-wtab tr.gt td{background:#FFF06A;color:#111;font-weight:800}
+
+/* CAMPA APO 2027-28 (draft) */
+.a28-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;max-height:62vh;overflow:auto;padding-right:4px}
+.a28-grid .f.w2{grid-column:1/-1}
+.a28-grid textarea{min-height:52px}
+.a28-miss{display:inline-block;font-size:.72rem;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:0 6px}
